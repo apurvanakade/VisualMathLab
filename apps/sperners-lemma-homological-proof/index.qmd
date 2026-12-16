@@ -232,9 +232,9 @@ function diagramFrame(pad) {
 // The colored triangulation, rainbow triangles hatched by orientation.
 // `position` places a vertex (the homotopy app moves them); `under` and
 // `over` are extra marks drawn below the triangles and above the vertices.
-// `hatched` says which rainbow triangles get their hatch. `colors` is the
-// caller's chartColors snapshot, so the plot repaints on a theme toggle.
-function plotComplex(complex, colors, {position = p => p, under = [], over = [], hatched = () => true} = {}) {
+// `colors` is the caller's chartColors snapshot, so the plot repaints on a
+// theme toggle.
+function plotComplex(complex, colors, {position = p => p, under = [], over = []} = {}) {
   const uid = Math.random().toString(36).slice(2)
   const ccwId = `hatch-ccw-${uid}`
   const cwId = `hatch-cw-${uid}`
@@ -248,7 +248,7 @@ function plotComplex(complex, colors, {position = p => p, under = [], over = [],
     return {
       type: "Feature",
       geometry: {type: "Polygon", coordinates: [ring]},
-      properties: {fill: !hatched(tri) ? "none" : tri.sign === 1 ? `url(#${ccwId})` : tri.sign === -1 ? `url(#${cwId})` : "none"}
+      properties: {fill: tri.sign === 1 ? `url(#${ccwId})` : tri.sign === -1 ? `url(#${cwId})` : "none"}
     }
   })
 
@@ -448,32 +448,6 @@ function plotPullback(complex, shade, pre, colors) {
       })
     ]
   }))
-}
-
-// The image of one small triangle in the target: all of it (with its sign),
-// one edge, or one corner.
-function plotImage(tri, complex, colors) {
-  const names = [...new Set(tri.keys.map(k => complex.points.get(k).color))]
-  const pts = colorNames.map(name => ({...corners[name], color: name, letter: name[0].toUpperCase()}))
-  const outline = [...pts, pts[0]]
-  const marks = [Plot.line(outline, {x: "x", y: "y", stroke: colors.muted, strokeWidth: 2})]
-  if (names.length === 3) {
-    marks.push(
-      Plot.line(outline, {x: "x", y: "y", fill: colors.accent2, fillOpacity: tri.sign === 1 ? 0.25 : 0.6, stroke: colors.accent2, strokeWidth: 3}),
-      Plot.text([{x: 0.5, y: Math.sqrt(3) / 6}], {x: "x", y: "y", text: () => tri.sign === 1 ? "+Δ" : "−Δ", fill: colors.ink, fontSize: 56, fontWeight: 600})
-    )
-  }
-  if (names.length === 2) {
-    marks.push(Plot.line(names.map(name => corners[name]), {x: "x", y: "y", stroke: colors.ink, strokeWidth: 9, strokeLinecap: "round"}))
-  }
-  marks.push(
-    Plot.dot(pts, {x: "x", y: "y", fill: d => VM.discreteMath.vertexColor(d.color), r: 20}),
-    Plot.text(pts, {x: "x", y: "y", text: "letter", fill: colors.halo, fontSize: 22, fontWeight: 700})
-  )
-  if (names.length === 1) {
-    marks.push(Plot.dot([corners[names[0]]], {x: "x", y: "y", fill: "none", stroke: colors.ink, strokeWidth: 4, r: 30}))
-  }
-  return Plot.plot(VM.plotting.plotOptions({...diagramFrame(0.16), marks}))
 }
 ```
 
@@ -682,97 +656,7 @@ On chains,
 0 & \text{otherwise.}
 \end{cases}
 \end{align*}
-In the apps the first kind is <span class="vm-swatch sperner-shade-light">light, ⟋-hatched</span> and the second <span class="vm-swatch sperner-shade-dark">dark, ⟍-hatched</span>, as in the geometric proof.
-
-Take the triangles of $K$ one at a time. The image of the outlined triangle is drawn in $\Delta$: all of $\Delta$, one edge, or one corner. Only the first counts, and the running total is $\varphi_\#$ of the triangles so far.
-
-<div class="vm-app" id="simplices">
-
-<div class="ojs-chart-block ojs-svg-block">
-
-<div class="ojs-chart-controls ojs-grid">
-
-```{ojs}
-viewof stepN = {
-  const slider = Inputs.range([2, 15], {step: 1, value: 5, label: "Number of subdivisions"})
-  slider.classList.add("ojs-fill")
-  return slider
-}
-```
-
-```{ojs}
-viewof stepIndex = {
-  const slider = Inputs.range([1, stepN * stepN], {step: 1, value: stepN * stepN, label: "Triangle"})
-  slider.classList.add("ojs-fill")
-  return slider
-}
-```
-
-```{ojs}
-// Referenced (but otherwise unused) inside stepComplex so that clicking the
-// button re-runs the random color assignment without moving a slider.
-viewof stepRegenerate = {
-  const button = Inputs.button("Regenerate colors", {value: 0, reduce: v => v + 1})
-  button.classList.add("ojs-auto")
-  return button
-}
-```
-
-</div>
-
-```{ojs}
-pair(
-  "Triangulation K",
-  plotComplex(stepComplex, chartColors, {
-    hatched: tri => step.done.has(tri),
-    over: [
-      Plot.line([...step.corners, step.corners[0]], {x: "x", y: "y", stroke: chartColors.ink, strokeWidth: 5, strokeLinejoin: "round"}),
-      Plot.dot(step.corners, {x: "x", y: "y", fill: d => VM.discreteMath.vertexColor(d.color), stroke: chartColors.ink, strokeWidth: 1.5, r: 6})
-    ]
-  }),
-  "Target Δ",
-  plotImage(step.current, stepComplex, chartColors)
-)
-```
-
-```{ojs}
-VM.ui.statRow([
-  {label: "Image of this triangle", value: step.current.sign === 1 ? "+Δ" : step.current.sign === -1 ? "−Δ" : "0", title: "φ# of the outlined triangle"},
-  {label: "Total so far: ccw − cw", value: difference(rainbowCount([...step.done])), title: "Counterclockwise minus clockwise RGB triangles among those taken so far"}
-])
-```
-
-</div>
-
-</div>
-
-```{ojs}
-//| output: false
-stepComplex = {
-  stepRegenerate;
-  return buildComplex(stepN, VM.discreteMath.spernerColor)
-}
-
-// The triangles row by row from the bottom, left to right; the one the
-// slider is on, its corners, and the set taken so far.
-step = {
-  const center = tri => {
-    const pts = tri.keys.map(k => stepComplex.points.get(k))
-    return {x: (pts[0].x + pts[1].x + pts[2].x) / 3, row: Math.floor(Math.min(pts[0].y, pts[1].y, pts[2].y) * stepN / (Math.sqrt(3) / 2) + 0.5)}
-  }
-  const order = stepComplex.triangles
-    .map(tri => ({tri, ...center(tri)}))
-    .sort((p, q) => p.row - q.row || p.x - q.x)
-    .map(entry => entry.tri)
-  const k = Math.min(stepIndex, order.length)
-  const current = order[k - 1]
-  return {
-    current,
-    corners: current.keys.map(key => stepComplex.points.get(key)),
-    done: new Set(order.slice(0, k))
-  }
-}
-```
+In the later apps the first kind is <span class="vm-swatch sperner-shade-light">light, ⟋-hatched</span> and the second <span class="vm-swatch sperner-shade-dark">dark, ⟍-hatched</span>, as in the geometric proof.
 
 Every edge of $K$ goes to an edge or a corner of $\Delta$, so $\varphi(\partial K) \subseteq \partial \Delta$: the map $\varphi$ is a map of pairs $(K, \partial K) \to (\Delta, \partial \Delta)$ for *every* coloring. Sperner's condition says more: $\varphi$ maps each side of the big triangle into itself.
 

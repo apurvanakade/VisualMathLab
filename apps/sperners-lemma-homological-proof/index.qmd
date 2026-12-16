@@ -232,9 +232,9 @@ function diagramFrame(pad) {
 // The colored triangulation, rainbow triangles hatched by orientation.
 // `position` places a vertex (the homotopy app moves them); `under` and
 // `over` are extra marks drawn below the triangles and above the vertices.
-// `colors` is the caller's chartColors snapshot, so the plot repaints on a
-// theme toggle.
-function plotComplex(complex, colors, {position = p => p, under = [], over = []} = {}) {
+// `hatched` says which rainbow triangles get their hatch. `colors` is the
+// caller's chartColors snapshot, so the plot repaints on a theme toggle.
+function plotComplex(complex, colors, {position = p => p, under = [], over = [], hatched = () => true} = {}) {
   const uid = Math.random().toString(36).slice(2)
   const ccwId = `hatch-ccw-${uid}`
   const cwId = `hatch-cw-${uid}`
@@ -248,7 +248,7 @@ function plotComplex(complex, colors, {position = p => p, under = [], over = []}
     return {
       type: "Feature",
       geometry: {type: "Polygon", coordinates: [ring]},
-      properties: {fill: tri.sign === 1 ? `url(#${ccwId})` : tri.sign === -1 ? `url(#${cwId})` : "none"}
+      properties: {fill: !hatched(tri) ? "none" : tri.sign === 1 ? `url(#${ccwId})` : tri.sign === -1 ? `url(#${cwId})` : "none"}
     }
   })
 
@@ -324,6 +324,159 @@ pair = (leftTitle, left, rightTitle, right) => html`<div class="sperner-pair">
 </div>`
 ```
 
+```{ojs}
+//| output: false
+// === Shading: K painted by where phi sends it ===
+// A CSS color as [r, g, b], read back from a canvas so any color syntax the
+// palette uses works.
+function cssToRgb(color) {
+  const canvas = document.createElement("canvas")
+  canvas.width = canvas.height = 1
+  const ctx = canvas.getContext("2d", {willReadFrequently: true})
+  ctx.fillStyle = color
+  ctx.fillRect(0, 0, 1, 1)
+  return [...ctx.getImageData(0, 0, 1, 1).data.slice(0, 3)]
+}
+
+// An image of the unit triangle in which every point of K has the color of
+// its image under phi: the three corner colors, blended with the point's
+// weights on the vertices of its small triangle. With N = 1 this is the
+// target itself. Returned as a data URL, sized to the plot's frame.
+function shadeURL(complex) {
+  const N = complex.N
+  const W = 760
+  const H = Math.round(W * Math.sqrt(3) / 2)
+  const canvas = document.createElement("canvas")
+  canvas.width = W
+  canvas.height = H
+  const ctx = canvas.getContext("2d")
+  const image = ctx.createImageData(W, H)
+  const rgb = {}
+  for (const name of colorNames) rgb[name] = cssToRgb(VM.discreteMath.vertexColor(name))
+  const at = (i, j) => complex.points.get(`${i},${j},${N - i - j}`)
+
+  for (let py = 0; py < H; py++) {
+    for (let px = 0; px < W; px++) {
+      // Weights of the pixel on the green (a) and blue (b) corners.
+      const b = (H - py - 0.5) / W / (Math.sqrt(3) / 2)
+      const a = (px + 0.5) / W - b / 2
+      if (a < 0 || b < 0 || a + b > 1) continue
+      const i = Math.min(Math.floor(a * N), N - 1)
+      const j = Math.min(Math.floor(b * N), N - 1)
+      const fa = a * N - i
+      const fb = b * N - j
+      const up = fa + fb <= 1
+      const vs = up ? [at(i, j), at(i + 1, j), at(i, j + 1)] : [at(i + 1, j + 1), at(i, j + 1), at(i + 1, j)]
+      const ws = up ? [1 - fa - fb, fa, fb] : [fa + fb - 1, 1 - fa, 1 - fb]
+      if (!vs[0] || !vs[1] || !vs[2]) continue
+      const o = 4 * (py * W + px)
+      for (let k = 0; k < 3; k++) {
+        image.data[o + k] = ws[0] * rgb[vs[0].color][k] + ws[1] * rgb[vs[1].color][k] + ws[2] * rgb[vs[2].color][k]
+      }
+      image.data[o + 3] = 255
+    }
+  }
+  ctx.putImageData(image, 0, 0)
+  return canvas.toDataURL()
+}
+
+// The points of K that phi sends to the point of the target with weights
+// w = {red, green, blue}. Inside the target: one point in each rainbow
+// triangle. On an edge: a segment across every triangle with exactly that
+// edge's two colors, and a point on a side of each rainbow triangle. At a
+// corner: every vertex, edge and triangle of that one color.
+function preimage(complex, w) {
+  const zero = colorNames.filter(name => w[name] === 0)
+  const points = [], segments = [], triangles = []
+  for (const tri of complex.triangles) {
+    const pts = tri.keys.map(k => complex.points.get(k))
+    const distinct = new Set(pts.map(p => p.color))
+    if (zero.length === 2) {
+      const mine = pts.filter(p => w[p.color] === 1)
+      for (const p of mine) points.push({x: p.x, y: p.y, sign: 0})
+      if (mine.length >= 2) {
+        for (let k = 0; k < mine.length; k++) {
+          const p = mine[k], q = mine[(k + 1) % mine.length]
+          segments.push({x1: p.x, y1: p.y, x2: q.x, y2: q.y})
+        }
+      }
+      if (mine.length === 3) triangles.push(pts)
+    } else if (distinct.size === 3) {
+      points.push({
+        x: pts.reduce((sum, p) => sum + w[p.color] * p.x, 0),
+        y: pts.reduce((sum, p) => sum + w[p.color] * p.y, 0),
+        sign: tri.sign
+      })
+    } else if (distinct.size === 2 && zero.length === 1 && !distinct.has(zero[0])) {
+      // One vertex has a color of its own; the other two share one. The
+      // segment joins the two sides that leave the lone vertex.
+      const lone = pts.find(p => pts.filter(q => q.color === p.color).length === 1)
+      const [u, v] = pts.filter(p => p !== lone)
+      const end = q => ({x: w[lone.color] * lone.x + w[q.color] * q.x, y: w[lone.color] * lone.y + w[q.color] * q.y})
+      const from = end(u), to = end(v)
+      segments.push({x1: from.x, y1: from.y, x2: to.x, y2: to.y})
+    }
+  }
+  return {zero, points, segments, triangles}
+}
+
+// The shaded triangulation with the preimage of a point drawn over it.
+function plotPullback(complex, shade, pre, colors) {
+  const frame = diagramFrame(0)
+  const inner = frame.width - 2 * frame.margin
+  const ring = pts => [...pts, pts[0]].map(p => [p.x, p.y])
+  const feature = pts => ({type: "Feature", geometry: {type: "Polygon", coordinates: [ring(pts)]}})
+  const all = complex.triangles.map(tri => feature(tri.keys.map(k => complex.points.get(k))))
+
+  return Plot.plot(VM.plotting.plotOptions({
+    ...frame,
+    marks: [
+      Plot.image([{x: 0.5, y: Math.sqrt(3) / 4}], {
+        x: "x", y: "y", src: () => shade,
+        width: inner, height: inner * Math.sqrt(3) / 2, preserveAspectRatio: "none"
+      }),
+      Plot.geo({type: "FeatureCollection", features: all}, {fill: "none", stroke: colors.halo, strokeWidth: 1}),
+      Plot.geo({type: "FeatureCollection", features: pre.triangles.map(feature)}, {fill: colors.ink, fillOpacity: 0.45, stroke: "none"}),
+      Plot.link(pre.segments, {x1: "x1", y1: "y1", x2: "x2", y2: "y2", stroke: colors.halo, strokeWidth: 9, strokeLinecap: "round"}),
+      Plot.link(pre.segments, {x1: "x1", y1: "y1", x2: "x2", y2: "y2", stroke: colors.ink, strokeWidth: 5, strokeLinecap: "round"}),
+      Plot.dot([...complex.points.values()], {x: "x", y: "y", fill: d => VM.discreteMath.vertexColor(d.color), stroke: colors.halo, strokeWidth: 1.5, r: 6}),
+      // Orientation kept: a ring. Reversed: a filled dot. At a corner the
+      // preimage's vertices are ringed around their own color.
+      Plot.dot(pre.points, {
+        x: "x", y: "y", r: 9, strokeWidth: 4, stroke: colors.ink,
+        fill: d => d.sign === 1 ? colors.halo : d.sign === -1 ? colors.ink : "none"
+      })
+    ]
+  }))
+}
+
+// The image of one small triangle in the target: all of it (with its sign),
+// one edge, or one corner.
+function plotImage(tri, complex, colors) {
+  const names = [...new Set(tri.keys.map(k => complex.points.get(k).color))]
+  const pts = colorNames.map(name => ({...corners[name], color: name, letter: name[0].toUpperCase()}))
+  const outline = [...pts, pts[0]]
+  const marks = [Plot.line(outline, {x: "x", y: "y", stroke: colors.muted, strokeWidth: 2})]
+  if (names.length === 3) {
+    marks.push(
+      Plot.line(outline, {x: "x", y: "y", fill: colors.accent2, fillOpacity: tri.sign === 1 ? 0.25 : 0.6, stroke: colors.accent2, strokeWidth: 3}),
+      Plot.text([{x: 0.5, y: Math.sqrt(3) / 6}], {x: "x", y: "y", text: () => tri.sign === 1 ? "+Δ" : "−Δ", fill: colors.ink, fontSize: 56, fontWeight: 600})
+    )
+  }
+  if (names.length === 2) {
+    marks.push(Plot.line(names.map(name => corners[name]), {x: "x", y: "y", stroke: colors.ink, strokeWidth: 9, strokeLinecap: "round"}))
+  }
+  marks.push(
+    Plot.dot(pts, {x: "x", y: "y", fill: d => VM.discreteMath.vertexColor(d.color), r: 20}),
+    Plot.text(pts, {x: "x", y: "y", text: "letter", fill: colors.halo, fontSize: 22, fontWeight: 700})
+  )
+  if (names.length === 1) {
+    marks.push(Plot.dot([corners[names[0]]], {x: "x", y: "y", fill: "none", stroke: colors.ink, strokeWidth: 4, r: 30}))
+  }
+  return Plot.plot(VM.plotting.plotOptions({...diagramFrame(0.16), marks}))
+}
+```
+
 The [geometric proof](../sperners-lemma-geometric-proof/index.qmd) of [Sperner's lemma](../sperners-lemma-statement/index.qmd) slides every vertex of the triangulation to the corner of its own color. Where the vertices end up, at time $t = 1$, is a simplicial map, and the proof is a computation of its degree. This page redoes that proof in simplicial homology.
 
 ## The coloring is a simplicial map
@@ -337,7 +490,190 @@ A coloring of the vertices of $K$ is a map $c$ from the vertices of $K$ to $\{R,
 \begin{align*}
 \varphi(v) = v^{c(v)},
 \end{align*}
-and extend linearly over every simplex. Any set of vertices of $\Delta$ spans a face of $\Delta$, so $\varphi \colon K \to \Delta$ is a simplicial map, whatever the coloring. It maps a triangle $\sigma$ onto $\Delta$ exactly when $\sigma$ is an `RGB` triangle, and collapses every other triangle onto an edge or a corner. On chains,
+and extend linearly over every simplex. Any set of vertices of $\Delta$ spans a face of $\Delta$, so $\varphi \colon K \to \Delta$ is a simplicial map, whatever the coloring. It maps a triangle $\sigma$ onto $\Delta$ exactly when $\sigma$ is an `RGB` triangle, and collapses every other triangle onto an edge or a corner.
+
+Paint $\Delta$ by blending its three corner colors, and paint every point of $K$ with the color of the point $\varphi$ sends it to. An `RGB` triangle then shows all of $\Delta$, mirrored when $\varphi$ turns it over; a triangle with two colors shows one edge of $\Delta$, and a triangle with one color a single corner.
+
+Drag the point $p$ in $\Delta$: the marks in $K$ are the points that $\varphi$ sends to $p$. While $p$ is inside $\Delta$ there is one in each `RGB` triangle, a ring where $\varphi$ keeps the orientation and a filled dot where it reverses it. When $p$ is on an edge they join into paths; on the edge from $R$ to $G$ these are the paths through the doors of the [combinatorial proof](../sperners-lemma-combinatorial-proof/index.qmd).
+
+<div class="vm-app" id="map">
+
+<div class="ojs-chart-block ojs-svg-block">
+
+<div class="ojs-chart-controls ojs-row">
+
+```{ojs}
+viewof mapN = {
+  const slider = Inputs.range([2, 15], {step: 1, value: 5, label: "Number of subdivisions"})
+  slider.classList.add("ojs-fill")
+  return slider
+}
+```
+
+```{ojs}
+// Referenced (but otherwise unused) inside mapComplex so that clicking the
+// button re-runs the random color assignment without moving the slider.
+viewof mapRegenerate = {
+  const button = Inputs.button("Regenerate colors", {value: 0, reduce: v => v + 1})
+  button.classList.add("ojs-auto")
+  return button
+}
+```
+
+</div>
+
+```{ojs}
+// Both panels. The value is the point p, as its weights {red, green, blue}
+// on the corners of the target. The target is drawn once and its marker
+// moved in place, so a drag is not interrupted by a redraw; the
+// triangulation is redrawn into .sperner-map-host by the mapDraw cell.
+viewof mapPoint = {
+  const frame = diagramFrame(0.16)
+  const unit = (frame.width - 2 * frame.margin) / 1.32
+  const pts = colorNames.map(name => ({...corners[name], color: name, letter: name[0].toUpperCase()}))
+  const plot = Plot.plot(VM.plotting.plotOptions({
+    ...frame,
+    marks: [
+      Plot.image([{x: 0.5, y: Math.sqrt(3) / 4}], {
+        x: "x", y: "y", src: () => targetShade,
+        width: unit, height: unit * Math.sqrt(3) / 2, preserveAspectRatio: "none"
+      }),
+      Plot.dot(pts, {x: "x", y: "y", fill: d => VM.discreteMath.vertexColor(d.color), stroke: chartColors.halo, strokeWidth: 2, r: 20}),
+      Plot.text(pts, {x: "x", y: "y", text: "letter", fill: chartColors.halo, fontSize: 22, fontWeight: 700})
+    ]
+  }))
+  const xScale = plot.scale("x")
+  const yScale = plot.scale("y")
+
+  const svgNS = "http://www.w3.org/2000/svg"
+  const marker = document.createElementNS(svgNS, "g")
+  const circle = document.createElementNS(svgNS, "circle")
+  circle.setAttribute("r", "17")
+  circle.setAttribute("fill", chartColors.halo)
+  circle.setAttribute("stroke", chartColors.ink)
+  circle.setAttribute("stroke-width", "4")
+  const letter = document.createElementNS(svgNS, "text")
+  letter.textContent = "p"
+  letter.setAttribute("text-anchor", "middle")
+  letter.setAttribute("dy", "0.3em")
+  letter.setAttribute("font-size", "22")
+  letter.setAttribute("font-style", "italic")
+  letter.setAttribute("fill", chartColors.ink)
+  marker.append(circle, letter)
+  plot.append(marker)
+
+  plot.setAttribute("tabindex", "0")
+  plot.setAttribute("role", "application")
+  plot.setAttribute("aria-label", "The target triangle. Drag the point p, or move it with the arrow keys.")
+  plot.style.touchAction = "none"
+  plot.style.cursor = "grab"
+
+  const root = html`<div class="sperner-pair">
+    <div><p><b>Triangulation K</b></p><div class="sperner-map-host"></div></div>
+    <div><p><b>Target Δ</b></p>${plot}</div>
+  </div>`
+
+  // Where p was put, before snapping: the arrow keys step from here, so
+  // they can leave an edge or a corner that p has snapped onto.
+  let free = {x: 0.5, y: Math.sqrt(3) / 6}
+  const place = w => ({
+    x: w.red * corners.red.x + w.green * corners.green.x + w.blue * corners.blue.x,
+    y: w.red * corners.red.y + w.green * corners.green.y + w.blue * corners.blue.y
+  })
+  // Weights below `cut` dropped, the rest rescaled to sum to 1.
+  const trim = (w, cut) => {
+    const kept = {}
+    for (const name of colorNames) kept[name] = w[name] < cut ? 0 : w[name]
+    const total = kept.red + kept.green + kept.blue
+    for (const name of colorNames) kept[name] /= total
+    return kept
+  }
+
+  // Move p to the point of the target nearest (x, y), snapping onto an edge
+  // or a corner when it is close to one.
+  function moveTo(x, y, notify) {
+    const blue = y / (Math.sqrt(3) / 2)
+    const green = x - blue / 2
+    const inside = trim({red: 1 - green - blue, green, blue}, 0)
+    free = place(inside)
+    const snapped = trim(inside, 0.04)
+    const at = place(snapped)
+    marker.setAttribute("transform", `translate(${xScale.apply(at.x)},${yScale.apply(at.y)})`)
+    root.value = snapped
+    if (notify) root.dispatchEvent(new Event("input", {bubbles: true}))
+  }
+
+  function fromPointer(event) {
+    const box = plot.getBoundingClientRect()
+    moveTo(
+      xScale.invert((event.clientX - box.left) * frame.width / box.width),
+      yScale.invert((event.clientY - box.top) * frame.height / box.height),
+      true
+    )
+  }
+
+  let dragging = false
+  plot.addEventListener("pointerdown", event => {
+    dragging = true
+    plot.setPointerCapture(event.pointerId)
+    plot.style.cursor = "grabbing"
+    fromPointer(event)
+  })
+  plot.addEventListener("pointermove", event => { if (dragging) fromPointer(event) })
+  const release = () => { dragging = false; plot.style.cursor = "grab" }
+  plot.addEventListener("pointerup", release)
+  plot.addEventListener("pointercancel", release)
+  plot.addEventListener("keydown", event => {
+    const step = {ArrowLeft: [-0.02, 0], ArrowRight: [0.02, 0], ArrowUp: [0, 0.02], ArrowDown: [0, -0.02]}[event.key]
+    if (!step) return
+    event.preventDefault()
+    moveTo(free.x + step[0], free.y + step[1], true)
+  })
+
+  moveTo(free.x, free.y, false)
+  return root
+}
+```
+
+```{ojs}
+VM.ui.statRow([
+  {label: "p", value: mapPreimage.zero.length === 0 ? "inside Δ" : mapPreimage.zero.length === 1 ? `on the edge ${colorNames.filter(name => !mapPreimage.zero.includes(name)).map(name => name[0].toUpperCase()).join("")}` : `the corner ${colorNames.find(name => !mapPreimage.zero.includes(name))[0].toUpperCase()}`},
+  {label: "Over p: kept − reversed", value: mapPreimage.zero.length === 0 ? difference(rainbowCount(mapComplex.triangles)) : "–", title: "For p inside Δ: the points of K sent to p where φ keeps the orientation, minus those where it reverses it"}
+])
+```
+
+</div>
+
+</div>
+
+```{ojs}
+//| output: false
+mapComplex = {
+  mapRegenerate;
+  return buildComplex(mapN, VM.discreteMath.spernerColor)
+}
+
+// The shadings read the palette, so they are redrawn on a theme toggle.
+mapShade = {
+  chartColors;
+  return shadeURL(mapComplex)
+}
+
+targetShade = {
+  chartColors;
+  return shadeURL(buildComplex(1, cornersOnlyColor))
+}
+
+mapPreimage = preimage(mapComplex, mapPoint)
+
+// Redraws the triangulation into the left panel of viewof mapPoint.
+mapDraw = {
+  const host = viewof mapPoint.querySelector(".sperner-map-host")
+  host.replaceChildren(plotPullback(mapComplex, mapShade, mapPreimage, chartColors))
+}
+```
+
+On chains,
 \begin{align*}
 \varphi_\#(\sigma) =
 \begin{cases}
@@ -347,6 +683,96 @@ and extend linearly over every simplex. Any set of vertices of $\Delta$ spans a 
 \end{cases}
 \end{align*}
 In the apps the first kind is <span class="vm-swatch sperner-shade-light">light, ⟋-hatched</span> and the second <span class="vm-swatch sperner-shade-dark">dark, ⟍-hatched</span>, as in the geometric proof.
+
+Take the triangles of $K$ one at a time. The image of the outlined triangle is drawn in $\Delta$: all of $\Delta$, one edge, or one corner. Only the first counts, and the running total is $\varphi_\#$ of the triangles so far.
+
+<div class="vm-app" id="simplices">
+
+<div class="ojs-chart-block ojs-svg-block">
+
+<div class="ojs-chart-controls ojs-grid">
+
+```{ojs}
+viewof stepN = {
+  const slider = Inputs.range([2, 15], {step: 1, value: 5, label: "Number of subdivisions"})
+  slider.classList.add("ojs-fill")
+  return slider
+}
+```
+
+```{ojs}
+viewof stepIndex = {
+  const slider = Inputs.range([1, stepN * stepN], {step: 1, value: stepN * stepN, label: "Triangle"})
+  slider.classList.add("ojs-fill")
+  return slider
+}
+```
+
+```{ojs}
+// Referenced (but otherwise unused) inside stepComplex so that clicking the
+// button re-runs the random color assignment without moving a slider.
+viewof stepRegenerate = {
+  const button = Inputs.button("Regenerate colors", {value: 0, reduce: v => v + 1})
+  button.classList.add("ojs-auto")
+  return button
+}
+```
+
+</div>
+
+```{ojs}
+pair(
+  "Triangulation K",
+  plotComplex(stepComplex, chartColors, {
+    hatched: tri => step.done.has(tri),
+    over: [
+      Plot.line([...step.corners, step.corners[0]], {x: "x", y: "y", stroke: chartColors.ink, strokeWidth: 5, strokeLinejoin: "round"}),
+      Plot.dot(step.corners, {x: "x", y: "y", fill: d => VM.discreteMath.vertexColor(d.color), stroke: chartColors.ink, strokeWidth: 1.5, r: 6})
+    ]
+  }),
+  "Target Δ",
+  plotImage(step.current, stepComplex, chartColors)
+)
+```
+
+```{ojs}
+VM.ui.statRow([
+  {label: "Image of this triangle", value: step.current.sign === 1 ? "+Δ" : step.current.sign === -1 ? "−Δ" : "0", title: "φ# of the outlined triangle"},
+  {label: "Total so far: ccw − cw", value: difference(rainbowCount([...step.done])), title: "Counterclockwise minus clockwise RGB triangles among those taken so far"}
+])
+```
+
+</div>
+
+</div>
+
+```{ojs}
+//| output: false
+stepComplex = {
+  stepRegenerate;
+  return buildComplex(stepN, VM.discreteMath.spernerColor)
+}
+
+// The triangles row by row from the bottom, left to right; the one the
+// slider is on, its corners, and the set taken so far.
+step = {
+  const center = tri => {
+    const pts = tri.keys.map(k => stepComplex.points.get(k))
+    return {x: (pts[0].x + pts[1].x + pts[2].x) / 3, row: Math.floor(Math.min(pts[0].y, pts[1].y, pts[2].y) * stepN / (Math.sqrt(3) / 2) + 0.5)}
+  }
+  const order = stepComplex.triangles
+    .map(tri => ({tri, ...center(tri)}))
+    .sort((p, q) => p.row - q.row || p.x - q.x)
+    .map(entry => entry.tri)
+  const k = Math.min(stepIndex, order.length)
+  const current = order[k - 1]
+  return {
+    current,
+    corners: current.keys.map(key => stepComplex.points.get(key)),
+    done: new Set(order.slice(0, k))
+  }
+}
+```
 
 Every edge of $K$ goes to an edge or a corner of $\Delta$, so $\varphi(\partial K) \subseteq \partial \Delta$: the map $\varphi$ is a map of pairs $(K, \partial K) \to (\Delta, \partial \Delta)$ for *every* coloring. Sperner's condition says more: $\varphi$ maps each side of the big triangle into itself.
 

@@ -135,20 +135,6 @@ function boundaryKeys(N) {
   return keys.map(k => k.join(","))
 }
 
-// phi_# of the path colors[0], colors[1], ...: the coefficient of each
-// oriented edge of the target's boundary. A step from color k to k + 1 adds
-// one to edge k; a step from k + 1 back to k subtracts one.
-function pushForward(colors) {
-  const net = [0, 0, 0]
-  for (let s = 1; s < colors.length; s++) {
-    const from = colorIndex[colors[s - 1]]
-    const to = colorIndex[colors[s]]
-    if ((to - from + 3) % 3 === 1) net[from] += 1
-    if ((to - from + 3) % 3 === 2) net[to] -= 1
-  }
-  return net
-}
-
 // Counterclockwise and clockwise rainbow triangles among `triangles`.
 function rainbowCount(triangles) {
   let ccw = 0, cw = 0
@@ -158,8 +144,6 @@ function rainbowCount(triangles) {
   }
   return {ccw, cw}
 }
-
-signed = n => n > 0 ? `+${n}` : n < 0 ? `−${-n}` : "0"
 
 // "ccw − cw = difference", with a true minus sign on a negative difference.
 difference = ({ccw, cw}) => `${ccw} − ${cw} = ${ccw < cw ? "−" : ""}${Math.abs(ccw - cw)}`
@@ -271,50 +255,6 @@ function plotComplex(complex, colors, {position = p => p, under = [], over = []}
   const svgRoot = plot.tagName === "svg" ? plot : plot.querySelector("svg")
   if (svgRoot) svgRoot.prepend(makeOrientationDefs(ccwId, cwId, colors.accent2))
   return plot
-}
-
-// The target triangle. `net` is the coefficient of each oriented boundary
-// edge (R to G, G to B, B to R); `marker` the color whose corner is ringed;
-// `move` the step just taken, {from, to}.
-function plotTarget({net, marker = null, move = null}, colors) {
-  const pts = colorNames.map(name => ({...corners[name], color: name, letter: name[0].toUpperCase()}))
-  const center = {x: 0.5, y: Math.sqrt(3) / 6}
-
-  const edges = [0, 1, 2].map(k => {
-    const a = pts[k], b = pts[(k + 1) % 3]
-    const mid = {x: (a.x + b.x) / 2, y: (a.y + b.y) / 2}
-    const out = Math.hypot(mid.x - center.x, mid.y - center.y)
-    return {
-      x1: a.x, y1: a.y, x2: b.x, y2: b.y,
-      labelX: mid.x + 0.09 * (mid.x - center.x) / out,
-      labelY: mid.y + 0.09 * (mid.y - center.y) / out,
-      text: signed(net[k])
-    }
-  })
-
-  const marks = [
-    Plot.arrow(edges, {
-      x1: "x1", y1: "y1", x2: "x2", y2: "y2",
-      stroke: colors.muted, strokeWidth: 2, inset: 30, headLength: 7
-    }),
-    Plot.text(edges, {x: "labelX", y: "labelY", text: "text", fill: colors.ink, fontSize: 30})
-  ]
-  if (move) {
-    marks.push(Plot.arrow([move], {
-      x1: d => corners[d.from].x, y1: d => corners[d.from].y,
-      x2: d => corners[d.to].x, y2: d => corners[d.to].y,
-      stroke: colors.ink, strokeWidth: 5, inset: 34, bend: 12, headLength: 4
-    }))
-  }
-  marks.push(
-    Plot.dot(pts, {x: "x", y: "y", fill: d => VM.discreteMath.vertexColor(d.color), r: 20}),
-    Plot.text(pts, {x: "x", y: "y", text: "letter", fill: colors.halo, fontSize: 22, fontWeight: 700})
-  )
-  if (marker) {
-    marks.push(Plot.dot([corners[marker]], {x: "x", y: "y", fill: "none", stroke: colors.ink, strokeWidth: 4, r: 30}))
-  }
-
-  return Plot.plot(VM.plotting.plotOptions({...diagramFrame(0.16), marks}))
 }
 
 // Two captioned plots side by side (one column on a phone).
@@ -662,103 +602,7 @@ Every edge of $K$ goes to an edge or a corner of $\Delta$, so $\varphi(\partial 
 
 ## The boundary map
 
-The boundary $\partial K$ is a circle cut into edges, and $\varphi$ maps it to the circle $\partial \Delta$. Walk once around $\partial K$, counterclockwise from the red corner. The image of the walk stands at a corner of $\partial \Delta$ and moves to another corner each time the color changes. The number on each edge of $\partial \Delta$ counts the moves along it, signed by direction; it is that edge's coefficient in $\varphi_\#$ of the part of $\partial K$ walked so far.
-
-<div class="vm-app" id="walk">
-
-<div class="ojs-chart-block ojs-svg-block">
-
-<div class="ojs-chart-controls ojs-grid">
-
-```{ojs}
-viewof walkN = {
-  const slider = Inputs.range([2, 15], {step: 1, value: 5, label: "Number of subdivisions"})
-  slider.classList.add("ojs-fill")
-  return slider
-}
-```
-
-```{ojs}
-viewof walkStep = {
-  const slider = Inputs.range([0, 3 * walkN], {step: 1, value: 3 * walkN, label: "Edges walked"})
-  slider.classList.add("ojs-fill")
-  return slider
-}
-```
-
-```{ojs}
-// Unlabelled: the two options name themselves.
-viewof walkBoundary = Inputs.radio(["Sperner boundary", "Arbitrary boundary"], {value: "Sperner boundary"})
-```
-
-```{ojs}
-// Referenced (but otherwise unused) inside walkComplex so that clicking the
-// button re-runs the random color assignment without moving a slider.
-viewof walkRegenerate = {
-  const button = Inputs.button("Regenerate colors", {value: 0, reduce: v => v + 1})
-  button.classList.add("ojs-auto")
-  return button
-}
-```
-
-</div>
-
-```{ojs}
-pair(
-  "Triangulation K",
-  plotComplex(walkComplex, chartColors, {
-    over: [
-      Plot.line(walk.walked, {x: "x", y: "y", stroke: chartColors.ink, strokeWidth: 5, strokeLinecap: "round", strokeLinejoin: "round"}),
-      Plot.dot(walk.walked, {x: "x", y: "y", fill: d => VM.discreteMath.vertexColor(d.color), stroke: chartColors.ink, strokeWidth: 1.5, r: 6}),
-      Plot.dot([walk.current], {x: "x", y: "y", fill: "none", stroke: chartColors.ink, strokeWidth: 4, r: 13})
-    ]
-  }),
-  "Target Δ",
-  plotTarget({net: walk.net, marker: walk.current.color, move: walk.move}, chartColors)
-)
-```
-
-```{ojs}
-VM.ui.statRow([
-  {label: "R → G", value: signed(walk.net[0]), title: "Moves from R to G minus moves from G to R"},
-  {label: "G → B", value: signed(walk.net[1]), title: "Moves from G to B minus moves from B to G"},
-  {label: "B → R", value: signed(walk.net[2]), title: "Moves from B to R minus moves from R to B"},
-  {label: "Rainbow: ccw − cw", value: difference(walkRainbow), title: "Counterclockwise minus clockwise RGB triangles in K"}
-])
-```
-
-</div>
-
-</div>
-
-```{ojs}
-//| output: false
-walkComplex = {
-  walkRegenerate;
-  return buildComplex(walkN, walkBoundary === "Sperner boundary" ? VM.discreteMath.spernerColor : cornersOnlyColor)
-}
-
-walkRainbow = rainbowCount(walkComplex.triangles)
-
-// The part of the boundary walked so far, the vertex the walk stands on,
-// the move the last edge made on the target (if its ends differ in color)
-// and the target edges' coefficients.
-walk = {
-  const loop = boundaryKeys(walkN).map(k => walkComplex.points.get(k))
-  const k = Math.min(walkStep, loop.length - 1)
-  const walked = loop.slice(0, k + 1)
-  const current = walked[k]
-  const previous = k > 0 ? walked[k - 1] : null
-  return {
-    walked,
-    current,
-    move: previous && previous.color !== current.color ? {from: previous.color, to: current.color} : null,
-    net: pushForward(walked.map(p => p.color))
-  }
-}
-```
-
-Under Sperner's condition the walk along the bottom side sees only `R` and `G`, and it starts at `R` and ends at `G`. However often it turns back, it moves from `R` to `G` once more than from `G` to `R`. The same holds on the other two sides, so the whole walk goes around $\partial \Delta$ exactly once.
+The boundary $\partial K$ is a circle cut into edges, and $\varphi$ maps it to the circle $\partial \Delta$. Under Sperner's condition the bottom side of $K$ carries only `R` and `G`, starting at `R` and ending at `G`, so $\varphi$ takes it from $v^R$ to $v^G$ along one edge of $\Delta$; however often it turns back on the way, it covers that edge once in all. The same holds on the other two sides.
 
 ::: {#boundary-degree .callout-note title="Lemma: the boundary map has degree 1"}
 If the coloring satisfies Sperner's condition, then $\varphi|_{\partial K} \colon \partial K \to \partial \Delta$ has degree $1$:
@@ -769,7 +613,7 @@ If the coloring satisfies Sperner's condition, then $\varphi|_{\partial K} \colo
 
 In chains: the bottom side of $K$ is a 1-chain $s$ with $\partial s = v^G - v^R$, and $\varphi_\#(s)$ is a multiple $n \cdot [v^R, v^G]$ of the one edge it lies in. Since $\varphi_\#$ commutes with $\partial$ and fixes the corners, $n (v^G - v^R) = v^G - v^R$, so $n = 1$. The fundamental cycle of $\partial K$ is the sum of the three sides, and its image is $[v^R, v^G] + [v^G, v^B] + [v^B, v^R]$.
 
-With arbitrary boundary colors the walk still closes up, so the three coefficients still agree at the end, but their common value, the degree of $\varphi|_{\partial K}$, can be any integer.
+In the app, put $p$ on an edge of $\Delta$: the paths over $p$ end at the points of $\partial K$ that $\varphi$ sends to $p$, and the lemma says that, counted with the direction $\varphi$ crosses $p$ there, there is one of them. Without Sperner's condition $\varphi|_{\partial K}$ is still a map of circles, but its degree can be any integer.
 
 ## There is a rainbow triangle
 
@@ -932,9 +776,9 @@ function signedArea(complex, t) {
 
 The geometric proof ends with a question: the [combinatorial proof](../sperners-lemma-combinatorial-proof/index.qmd) needs only that the number of `RG` edges on the boundary is odd, so does this kind of proof work under that hypothesis too? The [theorem](#degree-theorem) holds for every coloring, and the degree of $\varphi|_{\partial K}$ is the coefficient of the edge $[v^R, v^G]$ in $\varphi_\#$ of the boundary cycle:
 \begin{align*}
-\deg \varphi|_{\partial K} = \#\{\text{boundary edges walked } R \to G\} - \#\{\text{boundary edges walked } G \to R\}.
+\deg \varphi|_{\partial K} = \#\{\text{boundary edges } R \to G\} - \#\{\text{boundary edges } G \to R\},
 \end{align*}
-This has the parity of the number of boundary `RG` edges. If that number is odd, the degree is odd, so it is not $0$, and the number of `RGB` triangles is odd as well. With coefficients in $\mathbb{Z}/2$ the orientations drop out and the square becomes the door-counting of the combinatorial proof.
+each boundary edge read in the counterclockwise direction around $\partial K$. This has the parity of the number of boundary `RG` edges. If that number is odd, the degree is odd, so it is not $0$, and the number of `RGB` triangles is odd as well. With coefficients in $\mathbb{Z}/2$ the orientations drop out and the square becomes the door-counting of the combinatorial proof.
 
 ## References
 

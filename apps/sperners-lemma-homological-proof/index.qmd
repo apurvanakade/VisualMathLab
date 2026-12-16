@@ -19,11 +19,12 @@ Authors: Apurva Nakade
 
 <style>
 /* Page-local: the side-by-side pair of plots in each app. In fullscreen,
-   mathviz's .ojs-svg-block letterbox chain makes every wrapper around a
+   mathviz's .vm-svg-host letterbox chain makes every wrapper around a
    figure a centered column; the pair's own wrapper has to stay a row, or
-   the two plots stack. Both block classes are spelled out for specificity:
-   the chain rule this overrides ends in `div:has(.vm-fs-figure)`, and
-   :has() counts its argument. */
+   the second plot wraps into a column of its own, off the screen. The
+   selector carries .vm-svg-host as well as both block classes so that it
+   outweighs the chain rule, which is
+   `.vm-svg-host:not(:has(.js-plotly-plot)):fullscreen :is(div, figure):has(.vm-fs-figure)`. */
 .sperner-pair {
   display: flex;
   flex-wrap: wrap;
@@ -34,8 +35,17 @@ Authors: Apurva Nakade
   flex: 1 1 280px;
   min-width: 0;
 }
-.ojs-chart-block.ojs-svg-block:fullscreen .sperner-pair {
+.ojs-chart-block.ojs-svg-block.vm-svg-host:fullscreen .sperner-pair {
   flex-direction: row;
+  flex-wrap: nowrap;
+}
+
+/* The map app with "Show p" off: no marker, and the target is not draggable. */
+.sperner-pair.sperner-point-hidden .sperner-point {
+  display: none;
+}
+.sperner-pair.sperner-point-hidden svg {
+  pointer-events: none;
 }
 
 /* The two orientation shades named in the prose, matching the hatch fills
@@ -408,13 +418,13 @@ and extend linearly over every simplex. Any set of vertices of $\Delta$ spans a 
 
 Paint $\Delta$ by blending its three corner colors, and paint every point of $K$ with the color of the point $\varphi$ sends it to. An `RGB` triangle then shows all of $\Delta$, mirrored when $\varphi$ turns it over; a triangle with two colors shows one edge of $\Delta$, and a triangle with one color a single corner.
 
-Drag the point $p$ in $\Delta$: the marks in $K$ are the points that $\varphi$ sends to $p$. While $p$ is inside $\Delta$ there is one in each `RGB` triangle, a ring where $\varphi$ keeps the orientation and a filled dot where it reverses it. When $p$ is on an edge they join into paths.
+Drag the point $p$ in $\Delta$: the marks in $K$ are the points that $\varphi$ sends to $p$. While $p$ is inside $\Delta$ there is one in each `RGB` triangle, a ring where $\varphi$ keeps the orientation and a filled dot where it reverses it. When $p$ is on an edge they join into paths. Untick "Show p" to see the shading alone.
 
 <div class="vm-app" id="map">
 
 <div class="ojs-chart-block ojs-svg-block">
 
-<div class="ojs-chart-controls ojs-row">
+<div class="ojs-chart-controls ojs-grid">
 
 ```{ojs}
 viewof mapN = {
@@ -422,6 +432,19 @@ viewof mapN = {
   slider.classList.add("ojs-fill")
   return slider
 }
+```
+
+```{ojs}
+// Hides the point p and the points over it, leaving the shading alone.
+// A one-box checkbox group rather than Inputs.toggle, which sets its label
+// and its box at opposite ends of the bar. Unlabelled: the option names
+// itself.
+viewof mapShown = Inputs.checkbox(["Show p"], {value: ["Show p"]})
+```
+
+```{ojs}
+//| output: false
+mapShow = mapShown.length > 0
 ```
 
 ```{ojs}
@@ -473,6 +496,7 @@ viewof mapPoint = {
   letter.setAttribute("font-size", "22")
   letter.setAttribute("font-style", "italic")
   letter.setAttribute("fill", chartColors.ink)
+  marker.setAttribute("class", "sperner-point")
   marker.append(circle, letter)
   plot.append(marker)
 
@@ -551,7 +575,7 @@ viewof mapPoint = {
 ```
 
 ```{ojs}
-VM.ui.statRow([
+VM.ui.statRow(!mapShow ? [] : [
   {label: "p", value: mapPreimage.zero.length === 0 ? "inside Δ" : mapPreimage.zero.length === 1 ? `on the edge ${colorNames.filter(name => !mapPreimage.zero.includes(name)).map(name => name[0].toUpperCase()).join("")}` : `the corner ${colorNames.find(name => !mapPreimage.zero.includes(name))[0].toUpperCase()}`},
   {label: "Over p: kept − reversed", value: mapPreimage.zero.length === 0 ? difference(rainbowCount(mapComplex.triangles)) : "–", title: "For p inside Δ: the points of K sent to p where φ keeps the orientation, minus those where it reverses it"}
 ])
@@ -584,7 +608,9 @@ mapPreimage = preimage(mapComplex, mapPoint)
 // Redraws the triangulation into the left panel of viewof mapPoint.
 mapDraw = {
   const host = viewof mapPoint.querySelector(".sperner-map-host")
-  host.replaceChildren(plotPullback(mapComplex, mapShade, mapPreimage, chartColors))
+  const nothing = {zero: [], points: [], segments: [], triangles: []}
+  host.replaceChildren(plotPullback(mapComplex, mapShade, mapShow ? mapPreimage : nothing, chartColors))
+  viewof mapPoint.classList.toggle("sperner-point-hidden", !mapShow)
 }
 ```
 

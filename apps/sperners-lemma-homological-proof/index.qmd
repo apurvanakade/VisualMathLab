@@ -40,6 +40,13 @@ Authors: Apurva Nakade
   flex-wrap: nowrap;
 }
 
+/* The map app's bar holds a slider, a checkbox and a button in one row. The
+   slider's cell asks for enough width to keep its track usable, so on a
+   phone the checkbox and the button wrap under it instead of squeezing it. */
+#map .ojs-chart-controls.ojs-row > div:first-of-type {
+  flex-basis: 280px;
+}
+
 /* The map app with "Show p" off: no marker, and the target is not draggable. */
 .sperner-pair.sperner-point-hidden .sperner-point {
   display: none;
@@ -418,13 +425,13 @@ and extend linearly over every simplex. Any set of vertices of $\Delta$ spans a 
 
 Paint $\Delta$ by blending its three corner colors, and paint every point of $K$ with the color of the point $\varphi$ sends it to. An `RGB` triangle then shows all of $\Delta$, mirrored when $\varphi$ turns it over; a triangle with two colors shows one edge of $\Delta$, and a triangle with one color a single corner.
 
-Drag the point $p$ in $\Delta$: the marks in $K$ are the points that $\varphi$ sends to $p$. While $p$ is inside $\Delta$ there is one in each `RGB` triangle, a ring where $\varphi$ keeps the orientation and a filled dot where it reverses it. When $p$ is on an edge they join into paths. Untick "Show p" to see the shading alone.
+Tick "Show p" and drag the point $p$ in $\Delta$: the marks in $K$ are the points that $\varphi$ sends to $p$. While $p$ is inside $\Delta$ there is one in each `RGB` triangle, a ring where $\varphi$ keeps the orientation and a filled dot where it reverses it. When $p$ is on an edge they join into paths.
 
 <div class="vm-app" id="map">
 
 <div class="ojs-chart-block ojs-svg-block">
 
-<div class="ojs-chart-controls ojs-grid">
+<div class="ojs-chart-controls ojs-row">
 
 ```{ojs}
 viewof mapN = {
@@ -439,7 +446,7 @@ viewof mapN = {
 // A one-box checkbox group rather than Inputs.toggle, which sets its label
 // and its box at opposite ends of the bar. Unlabelled: the option names
 // itself.
-viewof mapShown = Inputs.checkbox(["Show p"], {value: ["Show p"]})
+viewof mapShown = Inputs.checkbox(["Show p"], {value: []})
 ```
 
 ```{ojs}

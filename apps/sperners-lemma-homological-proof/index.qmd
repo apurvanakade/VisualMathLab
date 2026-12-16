@@ -418,7 +418,7 @@ Drag the point $p$ in $\Delta$: the marks in $K$ are the points that $\varphi$ s
 
 ```{ojs}
 viewof mapN = {
-  const slider = Inputs.range([2, 15], {step: 1, value: 5, label: "Number of subdivisions"})
+  const slider = Inputs.range([2, 8], {step: 1, value: 3, label: "Number of subdivisions"})
   slider.classList.add("ojs-fill")
   return slider
 }
@@ -489,7 +489,8 @@ viewof mapPoint = {
 
   // Where p was put, before snapping: the arrow keys step from here, so
   // they can leave an edge or a corner that p has snapped onto.
-  let free = {x: 0.5, y: Math.sqrt(3) / 6}
+  // p starts on the edge from R to G, where its preimage is a set of paths.
+  let free = {x: 0.5, y: 0}
   const place = w => ({
     x: w.red * corners.red.x + w.green * corners.green.x + w.blue * corners.blue.x,
     y: w.red * corners.red.y + w.green * corners.green.y + w.blue * corners.blue.y

@@ -1,0 +1,738 @@
+---
+title: Sperner's Lemma - Homological Proof
+topic: "Sperner's Lemma"
+description: "Prove Sperner's Lemma by computing the degree of a simplicial map."
+date: 2026-12-16
+order: 5
+toc: true
+categories:
+  - Discrete Math
+  - Visual Proof
+  - Geometry
+---
+
+<!--
+Copyright (c) 2026 Apurva Nakade. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Apurva Nakade
+-->
+
+<style>
+/* Page-local: the side-by-side pair of plots in each app. In fullscreen,
+   mathviz's .ojs-svg-block letterbox chain makes every wrapper around a
+   figure a centered column; the pair's own wrapper has to stay a row, or
+   the two plots stack. Both block classes are spelled out for specificity:
+   the chain rule this overrides ends in `div:has(.vm-fs-figure)`, and
+   :has() counts its argument. */
+.sperner-pair {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 1rem;
+}
+.sperner-pair > div {
+  flex: 1 1 280px;
+  min-width: 0;
+}
+.ojs-chart-block.ojs-svg-block:fullscreen .sperner-pair {
+  flex-direction: row;
+}
+
+/* The two orientation shades named in the prose, matching the hatch fills
+   makeOrientationDefs draws (the accent2 hue at a light and a dark
+   opacity). */
+.sperner-shade-light {
+  background: color-mix(in srgb, var(--vm-color-accent2) 25%, var(--vm-bg));
+}
+.sperner-shade-dark {
+  background: color-mix(in srgb, var(--vm-color-accent2) 60%, var(--vm-bg));
+}
+</style>
+
+```{ojs}
+//| output: false
+// VM is the shared utility library, loaded on every page by the mathviz extension. This page uses VM.discreteMath.barycentricTriples, VM.discreteMath.subTriangleTriples, VM.discreteMath.spernerColor, VM.discreteMath.randomColor, VM.discreteMath.vertexColor, VM.plotting.plotOptions, VM.plotting.alpha, VM.ui.statRow.
+VM = window.VM
+```
+
+```{ojs}
+//| output: false
+// vmTheme is what makes the colors below reactive: it re-runs on every
+// dark/light toggle, and the plot cells read their colors through
+// chartColors (or through a VM.discreteMath color helper, which reads the
+// same palette at call time), so every panel repaints in the new theme.
+vmTheme = Generators.observe(notify => VM.plotting.onThemeChange(notify))
+chartColors = VM.plotting.colors(vmTheme)
+```
+
+```{ojs}
+//| output: false
+// === The complex K and the map phi ===
+// The corners of the target triangle, by color. Red, green, blue run
+// counterclockwise, as on the other Sperner's lemma pages.
+corners = ({
+  red: {x: 0, y: 0},
+  green: {x: 1, y: 0},
+  blue: {x: 0.5, y: Math.sqrt(3) / 2}
+})
+
+// The oriented edges of the target's boundary: edge k runs from color k to
+// color k + 1 (mod 3).
+colorNames = ["red", "green", "blue"]
+colorIndex = ({red: 0, green: 1, blue: 2})
+
+// phi_# of one small triangle, as a multiple of the target triangle: its
+// vertex colors read in its own (counterclockwise) order. +1 for R, G, B up
+// to rotation, -1 for the reverse, 0 when a color repeats (phi collapses the
+// triangle onto an edge or a corner).
+rainbowSign = colors => {
+  const [p, q, r] = colors.map(c => colorIndex[c])
+  if (new Set([p, q, r]).size < 3) return 0
+  return (q - p + 3) % 3 === 1 ? 1 : -1
+}
+
+// Only the three corners get a fixed color; every other vertex, boundary
+// included, is random. The foil for VM.discreteMath.spernerColor.
+cornersOnlyColor = (a, b, c) => {
+  if (a === 0 && b === 0) return "red"
+  if (b === 0 && c === 0) return "green"
+  if (c === 0 && a === 0) return "blue"
+  return VM.discreteMath.randomColor()
+}
+
+// The triangulation with N subdivisions and one coloring of its vertices.
+// A vertex (a, b, c), a + b + c = N, has weight a on the green corner, b on
+// the blue one and c on the red one. Every small triangle lists its
+// vertices counterclockwise.
+function buildComplex(N, assignColor) {
+  const points = new Map()
+  for (const [a, b, c] of VM.discreteMath.barycentricTriples(N)) {
+    const key = `${a},${b},${c}`
+    points.set(key, {
+      key,
+      x: (a * corners.green.x + b * corners.blue.x + c * corners.red.x) / N,
+      y: (a * corners.green.y + b * corners.blue.y + c * corners.red.y) / N,
+      color: assignColor(a, b, c)
+    })
+  }
+  const triangles = VM.discreteMath.subTriangleTriples(N).map(triple => {
+    const keys = triple.map(v => v.join(","))
+    return {
+      keys,
+      // The smallest red weight among the vertices: the triangle lies in
+      // the corner region of size m exactly when this is at least N - m.
+      minRedWeight: Math.min(...triple.map(v => v[2])),
+      sign: rainbowSign(keys.map(k => points.get(k).color))
+    }
+  })
+  return {N, points, triangles}
+}
+
+// The boundary of the corner region of size m (the m rows of small
+// triangles nearest the red corner; m = N is all of K), as a closed
+// counterclockwise loop of 3m edges starting at the red corner.
+function loopKeys(N, m) {
+  const keys = []
+  for (let a = 0; a <= m; a++) keys.push([a, 0, N - a])
+  for (let j = 1; j <= m; j++) keys.push([m - j, j, N - m])
+  for (let j = 1; j <= m; j++) keys.push([0, m - j, N - m + j])
+  return keys.map(k => k.join(","))
+}
+
+// phi_# of the path colors[0], colors[1], ...: the coefficient of each
+// oriented edge of the target's boundary. A step from color k to k + 1 adds
+// one to edge k; a step from k + 1 back to k subtracts one.
+function pushForward(colors) {
+  const net = [0, 0, 0]
+  for (let s = 1; s < colors.length; s++) {
+    const from = colorIndex[colors[s - 1]]
+    const to = colorIndex[colors[s]]
+    if ((to - from + 3) % 3 === 1) net[from] += 1
+    if ((to - from + 3) % 3 === 2) net[to] -= 1
+  }
+  return net
+}
+
+// Counterclockwise and clockwise rainbow triangles among `triangles`.
+function rainbowCount(triangles) {
+  let ccw = 0, cw = 0
+  for (const tri of triangles) {
+    if (tri.sign === 1) ccw += 1
+    if (tri.sign === -1) cw += 1
+  }
+  return {ccw, cw}
+}
+
+signed = n => n > 0 ? `+${n}` : n < 0 ? `−${-n}` : "0"
+
+// "ccw − cw = difference", with a true minus sign on a negative difference.
+difference = ({ccw, cw}) => `${ccw} − ${cw} = ${ccw < cw ? "−" : ""}${Math.abs(ccw - cw)}`
+```
+
+```{ojs}
+//| output: false
+// === Drawing ===
+// One color (the palette purple, accent2, used for rainbow triangles on
+// every Sperner's lemma page) for both orientations, distinguished by
+// shading: counterclockwise is a light hatch sloped one way, clockwise a
+// darker hatch sloped the other. IDs are unique per call, since SVG pattern
+// references resolve by document-wide id and this page draws several plots.
+function makeOrientationDefs(ccwId, cwId, color) {
+  const svgNS = "http://www.w3.org/2000/svg"
+  const defs = document.createElementNS(svgNS, "defs")
+
+  function hatch(id, angleDegrees, shadeOpacity) {
+    const pattern = document.createElementNS(svgNS, "pattern")
+    pattern.setAttribute("id", id)
+    pattern.setAttribute("width", "8")
+    pattern.setAttribute("height", "8")
+    pattern.setAttribute("patternUnits", "userSpaceOnUse")
+    pattern.setAttribute("patternTransform", `rotate(${angleDegrees})`)
+
+    const background = document.createElementNS(svgNS, "rect")
+    background.setAttribute("width", "8")
+    background.setAttribute("height", "8")
+    background.setAttribute("fill", color)
+    background.setAttribute("fill-opacity", String(shadeOpacity))
+    pattern.appendChild(background)
+
+    const stripe = document.createElementNS(svgNS, "line")
+    stripe.setAttribute("x1", "0")
+    stripe.setAttribute("y1", "0")
+    stripe.setAttribute("x2", "0")
+    stripe.setAttribute("y2", "8")
+    stripe.setAttribute("stroke", color)
+    stripe.setAttribute("stroke-width", "3")
+    stripe.setAttribute("stroke-opacity", String(Math.min(1, shadeOpacity + 0.35)))
+    pattern.appendChild(stripe)
+
+    defs.appendChild(pattern)
+  }
+
+  hatch(ccwId, 45, 0.25)
+  hatch(cwId, -45, 0.6)
+  return defs
+}
+
+// A diagram, not a graph: no axes, and a height chosen so the unit-wide
+// equilateral triangle is drawn to scale. `pad` is room around the
+// triangle, in the triangle's own units.
+function diagramFrame(pad) {
+  const width = 800
+  const margin = 20
+  const xDomain = [-pad, 1 + pad]
+  const yDomain = [-pad, Math.sqrt(3) / 2 + pad]
+  const height = (width - 2 * margin) * (yDomain[1] - yDomain[0]) / (xDomain[1] - xDomain[0]) + 2 * margin
+  return {
+    width,
+    height,
+    margin,
+    grid: false,
+    x: {domain: xDomain, axis: null},
+    y: {domain: yDomain, axis: null}
+  }
+}
+
+// The colored triangulation, rainbow triangles hatched by orientation.
+// `position` places a vertex (the homotopy app moves them); `under` and
+// `over` are extra marks drawn below the triangles and above the vertices.
+// `colors` is the caller's chartColors snapshot, so the plot repaints on a
+// theme toggle.
+function plotComplex(complex, colors, {position = p => p, under = [], over = []} = {}) {
+  const uid = Math.random().toString(36).slice(2)
+  const ccwId = `hatch-ccw-${uid}`
+  const cwId = `hatch-cw-${uid}`
+
+  const features = complex.triangles.map(tri => {
+    const ring = tri.keys.map(k => {
+      const p = position(complex.points.get(k))
+      return [p.x, p.y]
+    })
+    ring.push(ring[0])
+    return {
+      type: "Feature",
+      geometry: {type: "Polygon", coordinates: [ring]},
+      properties: {fill: tri.sign === 1 ? `url(#${ccwId})` : tri.sign === -1 ? `url(#${cwId})` : "none"}
+    }
+  })
+
+  const dots = [...complex.points.values()].map(p => ({...position(p), color: p.color}))
+
+  const plot = Plot.plot(VM.plotting.plotOptions({
+    ...diagramFrame(0),
+    marks: [
+      ...under,
+      Plot.geo({type: "FeatureCollection", features}, {
+        fill: d => d.properties.fill,
+        stroke: colors.muted,
+        strokeWidth: 1
+      }),
+      Plot.dot(dots, {x: "x", y: "y", fill: d => VM.discreteMath.vertexColor(d.color), r: 6}),
+      ...over
+    ]
+  }))
+
+  const svgRoot = plot.tagName === "svg" ? plot : plot.querySelector("svg")
+  if (svgRoot) svgRoot.prepend(makeOrientationDefs(ccwId, cwId, colors.accent2))
+  return plot
+}
+
+// The target triangle. `net` is the coefficient of each oriented boundary
+// edge (R to G, G to B, B to R); `marker` the color whose corner is ringed;
+// `move` the step just taken, {from, to}; `face` the coefficient of the
+// triangle itself.
+function plotTarget({net, marker = null, move = null, face = null}, colors) {
+  const pts = colorNames.map(name => ({...corners[name], color: name, letter: name[0].toUpperCase()}))
+  const center = {x: 0.5, y: Math.sqrt(3) / 6}
+
+  const edges = [0, 1, 2].map(k => {
+    const a = pts[k], b = pts[(k + 1) % 3]
+    const mid = {x: (a.x + b.x) / 2, y: (a.y + b.y) / 2}
+    const out = Math.hypot(mid.x - center.x, mid.y - center.y)
+    return {
+      x1: a.x, y1: a.y, x2: b.x, y2: b.y,
+      labelX: mid.x + 0.09 * (mid.x - center.x) / out,
+      labelY: mid.y + 0.09 * (mid.y - center.y) / out,
+      text: signed(net[k])
+    }
+  })
+
+  const marks = [
+    Plot.arrow(edges, {
+      x1: "x1", y1: "y1", x2: "x2", y2: "y2",
+      stroke: colors.muted, strokeWidth: 2, inset: 30, headLength: 7
+    }),
+    Plot.text(edges, {x: "labelX", y: "labelY", text: "text", fill: colors.ink, fontSize: 30})
+  ]
+  if (face !== null) {
+    marks.push(Plot.text([center], {x: "x", y: "y", text: () => face, fill: colors.accent2, fontSize: 56, fontWeight: 600}))
+  }
+  if (move) {
+    marks.push(Plot.arrow([move], {
+      x1: d => corners[d.from].x, y1: d => corners[d.from].y,
+      x2: d => corners[d.to].x, y2: d => corners[d.to].y,
+      stroke: colors.ink, strokeWidth: 5, inset: 34, bend: 12, headLength: 4
+    }))
+  }
+  marks.push(
+    Plot.dot(pts, {x: "x", y: "y", fill: d => VM.discreteMath.vertexColor(d.color), r: 20}),
+    Plot.text(pts, {x: "x", y: "y", text: "letter", fill: colors.halo, fontSize: 22, fontWeight: 700})
+  )
+  if (marker) {
+    marks.push(Plot.dot([corners[marker]], {x: "x", y: "y", fill: "none", stroke: colors.ink, strokeWidth: 4, r: 30}))
+  }
+
+  return Plot.plot(VM.plotting.plotOptions({...diagramFrame(0.16), marks}))
+}
+
+// Two captioned plots side by side (one column on a phone).
+pair = (leftTitle, left, rightTitle, right) => html`<div class="sperner-pair">
+  <div><p><b>${leftTitle}</b></p>${left}</div>
+  <div><p><b>${rightTitle}</b></p>${right}</div>
+</div>`
+```
+
+The [geometric proof](../sperners-lemma-geometric-proof/index.qmd) of [Sperner's lemma](../sperners-lemma-statement/index.qmd) slides every vertex of the triangulation to the corner of its own color. Where the vertices end up, at time $t = 1$, is a simplicial map, and the proof is a computation of its degree. This page redoes that proof in simplicial homology.
+
+## The coloring is a simplicial map
+
+Let $\Delta$ be the triangle with vertices $v^R$, $v^G$, $v^B$, colored
+<span class="vm-swatch vm-swatch-alt">red</span>,
+<span class="vm-swatch vm-swatch-ok">green</span> and
+<span class="vm-swatch vm-swatch-fn">blue</span> and listed counterclockwise, and let $K$ be a triangulation of it. (The geometric proof calls the triangulation $\Delta$; here $\Delta$ is the triangle itself, as a simplicial complex with one 2-simplex.) Orient every triangle $\sigma$ of $K$ counterclockwise.
+
+A coloring of the vertices of $K$ is a map $c$ from the vertices of $K$ to $\{R, G, B\}$. Send each vertex to the corner of its color,
+\begin{align*}
+\varphi(v) = v^{c(v)},
+\end{align*}
+and extend linearly over every simplex. Any set of vertices of $\Delta$ spans a face of $\Delta$, so $\varphi \colon K \to \Delta$ is a simplicial map, whatever the coloring. It maps a triangle $\sigma$ onto $\Delta$ exactly when $\sigma$ is an `RGB` triangle, and collapses every other triangle onto an edge or a corner. On chains,
+\begin{align*}
+\varphi_\#(\sigma) =
+\begin{cases}
++\Delta & \text{if } \sigma \text{ is } \texttt{RGB} \text{ and } \varphi \text{ preserves its orientation,} \\
+-\Delta & \text{if } \sigma \text{ is } \texttt{RGB} \text{ and } \varphi \text{ reverses its orientation,} \\
+0 & \text{otherwise.}
+\end{cases}
+\end{align*}
+In the apps the first kind is <span class="vm-swatch sperner-shade-light">light, ⟋-hatched</span> and the second <span class="vm-swatch sperner-shade-dark">dark, ⟍-hatched</span>, as in the geometric proof.
+
+Every edge of $K$ goes to an edge or a corner of $\Delta$, so $\varphi(\partial K) \subseteq \partial \Delta$: the map $\varphi$ is a map of pairs $(K, \partial K) \to (\Delta, \partial \Delta)$ for *every* coloring. Sperner's condition says more: $\varphi$ maps each side of the big triangle into itself.
+
+## The boundary map
+
+The boundary $\partial K$ is a circle cut into edges, and $\varphi$ maps it to the circle $\partial \Delta$. Walk once around $\partial K$, counterclockwise from the red corner. The image of the walk stands at a corner of $\partial \Delta$ and moves to another corner each time the color changes. The number on each edge of $\partial \Delta$ counts the moves along it, signed by direction; it is that edge's coefficient in $\varphi_\#$ of the part of $\partial K$ walked so far.
+
+<div class="vm-app" id="walk">
+
+<div class="ojs-chart-block ojs-svg-block">
+
+<div class="ojs-chart-controls ojs-grid">
+
+```{ojs}
+viewof walkN = {
+  const slider = Inputs.range([2, 15], {step: 1, value: 5, label: "Number of subdivisions"})
+  slider.classList.add("ojs-fill")
+  return slider
+}
+```
+
+```{ojs}
+viewof walkStep = {
+  const slider = Inputs.range([0, 3 * walkN], {step: 1, value: 3 * walkN, label: "Edges walked"})
+  slider.classList.add("ojs-fill")
+  return slider
+}
+```
+
+```{ojs}
+// Unlabelled: the two options name themselves.
+viewof walkBoundary = Inputs.radio(["Sperner boundary", "Arbitrary boundary"], {value: "Sperner boundary"})
+```
+
+```{ojs}
+// Referenced (but otherwise unused) inside walkComplex so that clicking the
+// button re-runs the random color assignment without moving a slider.
+viewof walkRegenerate = {
+  const button = Inputs.button("Regenerate colors", {value: 0, reduce: v => v + 1})
+  button.classList.add("ojs-auto")
+  return button
+}
+```
+
+</div>
+
+```{ojs}
+pair(
+  "Triangulation K",
+  plotComplex(walkComplex, chartColors, {
+    over: [
+      Plot.line(walk.walked, {x: "x", y: "y", stroke: chartColors.ink, strokeWidth: 5, strokeLinecap: "round", strokeLinejoin: "round"}),
+      Plot.dot(walk.walked, {x: "x", y: "y", fill: d => VM.discreteMath.vertexColor(d.color), stroke: chartColors.ink, strokeWidth: 1.5, r: 6}),
+      Plot.dot([walk.current], {x: "x", y: "y", fill: "none", stroke: chartColors.ink, strokeWidth: 4, r: 13})
+    ]
+  }),
+  "Target Δ",
+  plotTarget({net: walk.net, marker: walk.current.color, move: walk.move}, chartColors)
+)
+```
+
+```{ojs}
+VM.ui.statRow([
+  {label: "R → G", value: signed(walk.net[0]), title: "Moves from R to G minus moves from G to R"},
+  {label: "G → B", value: signed(walk.net[1]), title: "Moves from G to B minus moves from B to G"},
+  {label: "B → R", value: signed(walk.net[2]), title: "Moves from B to R minus moves from R to B"},
+  {label: "Rainbow: ccw − cw", value: difference(walkRainbow), title: "Counterclockwise minus clockwise RGB triangles in K"}
+])
+```
+
+</div>
+
+</div>
+
+```{ojs}
+//| output: false
+walkComplex = {
+  walkRegenerate;
+  return buildComplex(walkN, walkBoundary === "Sperner boundary" ? VM.discreteMath.spernerColor : cornersOnlyColor)
+}
+
+walkRainbow = rainbowCount(walkComplex.triangles)
+
+// The part of the boundary walked so far, the vertex the walk stands on,
+// the move the last edge made on the target (if its ends differ in color)
+// and the target edges' coefficients.
+walk = {
+  const loop = loopKeys(walkN, walkN).map(k => walkComplex.points.get(k))
+  const k = Math.min(walkStep, loop.length - 1)
+  const walked = loop.slice(0, k + 1)
+  const current = walked[k]
+  const previous = k > 0 ? walked[k - 1] : null
+  return {
+    walked,
+    current,
+    move: previous && previous.color !== current.color ? {from: previous.color, to: current.color} : null,
+    net: pushForward(walked.map(p => p.color))
+  }
+}
+```
+
+Under Sperner's condition the walk along the bottom side sees only `R` and `G`, and it starts at `R` and ends at `G`. However often it turns back, it moves from `R` to `G` once more than from `G` to `R`. The same holds on the other two sides, so the whole walk goes around $\partial \Delta$ exactly once.
+
+::: {#boundary-degree .callout-note title="Lemma: the boundary map has degree 1"}
+If the coloring satisfies Sperner's condition, then $\varphi|_{\partial K} \colon \partial K \to \partial \Delta$ has degree $1$:
+\begin{align*}
+\varphi_*[\partial K] = [\partial \Delta] \quad \text{in } H_1(\partial \Delta) \cong \mathbb{Z}.
+\end{align*}
+:::
+
+In chains: the bottom side of $K$ is a 1-chain $s$ with $\partial s = v^G - v^R$, and $\varphi_\#(s)$ is a multiple $n \cdot [v^R, v^G]$ of the one edge it lies in. Since $\varphi_\#$ commutes with $\partial$ and fixes the corners, $n (v^G - v^R) = v^G - v^R$, so $n = 1$. The fundamental cycle of $\partial K$ is the sum of the three sides, and its image is $[v^R, v^G] + [v^G, v^B] + [v^B, v^R]$.
+
+With arbitrary boundary colors the walk still closes up, so the three coefficients still agree at the end, but their common value, the degree of $\varphi|_{\partial K}$, can be any integer.
+
+## There is a rainbow triangle
+
+Suppose no triangle of $K$ is `RGB`. Then $\varphi$ collapses every triangle into $\partial \Delta$, so $\varphi$ is a map $K \to \partial \Delta$, and $\varphi|_{\partial K}$ factors through the inclusion $i \colon \partial K \to K$:
+\begin{align*}
+H_1(\partial K) \xrightarrow{\ i_*\ } H_1(K) \xrightarrow{\ \varphi_*\ } H_1(\partial \Delta).
+\end{align*}
+The middle group is $0$, because $K$ is a disc. So $\varphi|_{\partial K}$ has degree $0$, which contradicts the [lemma](#boundary-degree).
+
+This is the proof that a disc does not retract onto its boundary, with $\varphi$ in place of the retraction: under Sperner's condition $\varphi|_{\partial K}$ is homotopic to the identity of the circle, and a map of the circle that extends over the disc has degree $0$.
+
+## Counting rainbow triangles
+
+The same idea counts the rainbow triangles. The map of pairs $\varphi \colon (K, \partial K) \to (\Delta, \partial \Delta)$ induces a map between the long exact sequences of the two pairs, of which we need one square:
+\begin{align*}
+\begin{array}{ccc}
+H_2(K, \partial K) & \xrightarrow{\ \ \partial\ \ } & H_1(\partial K) \\
+\Big\downarrow{\scriptstyle \varphi_*} & & \Big\downarrow{\scriptstyle \varphi_*} \\
+H_2(\Delta, \partial \Delta) & \xrightarrow{\ \ \partial\ \ } & H_1(\partial \Delta)
+\end{array}
+\end{align*}
+Both rows are isomorphisms $\mathbb{Z} \to \mathbb{Z}$: in the sequence of $(K, \partial K)$ the neighbors of this arrow are $H_2(K) = 0$ and $H_1(K) = 0$, and likewise for $\Delta$. The group $H_2(K, \partial K)$ is generated by the sum of all the triangles, $[K] = \sum_\sigma \sigma$, and $\partial [K] = [\partial K]$, since every interior edge appears in two triangles with opposite orientations. Likewise $H_2(\Delta, \partial \Delta)$ is generated by $[\Delta]$, with $\partial[\Delta] = [\partial \Delta]$.
+
+Down the left side, by the formula for $\varphi_\#(\sigma)$,
+\begin{align*}
+\varphi_*[K] = \sum_\sigma \varphi_\#(\sigma) = \big( \#\{\text{counterclockwise } \texttt{RGB}\} - \#\{\text{clockwise } \texttt{RGB}\} \big) \cdot [\Delta].
+\end{align*}
+Down the right side is the degree of the boundary map. The square commutes:
+
+::: {#degree-theorem .callout-note title="Theorem: rainbow triangles count the boundary degree"}
+For every coloring of the vertices of $K$,
+\begin{align*}
+\#\{\text{counterclockwise } \texttt{RGB} \text{ triangles}\} - \#\{\text{clockwise } \texttt{RGB} \text{ triangles}\} = \deg \varphi|_{\partial K}.
+\end{align*}
+:::
+
+With the [lemma](#boundary-degree) this is the strong form of Sperner's lemma from the geometric proof:
+
+::: {#sperner-strong .callout-note title="Corollary: Sperner's lemma, strong form"}
+If the coloring satisfies Sperner's condition, then
+\begin{align*}
+\#\{\text{counterclockwise } \texttt{RGB} \text{ triangles}\} = \#\{\text{clockwise } \texttt{RGB} \text{ triangles}\} + 1.
+\end{align*}
+:::
+
+## Any region
+
+Nothing in the square is special to the whole of $K$. The identity underneath it is $\partial \varphi_\# = \varphi_\# \partial$, and it holds for every 2-chain. Take $c$ to be the sum of the triangles in a region of $K$: then $\varphi_\#(c)$ is the signed count of the rainbow triangles in the region, times $\Delta$, and $\varphi_\#(\partial c)$ is the walk around the region's boundary, pushed onto $\partial \Delta$. So the signed count of rainbow triangles inside any region is the number of times the colors on its boundary go around $R \to G \to B$.
+
+Here the region is a corner of $K$, outlined with its boundary $\partial c$. The number in the middle of $\Delta$ is the coefficient of $\varphi_\#(c)$; the numbers on its edges are the coefficients of $\varphi_\#(\partial c)$.
+
+<div class="vm-app" id="region">
+
+<div class="ojs-chart-block ojs-svg-block">
+
+<div class="ojs-chart-controls ojs-grid">
+
+```{ojs}
+viewof regionN = {
+  const slider = Inputs.range([2, 15], {step: 1, value: 6, label: "Number of subdivisions"})
+  slider.classList.add("ojs-fill")
+  return slider
+}
+```
+
+```{ojs}
+viewof regionSize = {
+  const slider = Inputs.range([1, regionN], {step: 1, value: Math.ceil(regionN / 2), label: "Region size"})
+  slider.classList.add("ojs-fill")
+  return slider
+}
+```
+
+```{ojs}
+// Referenced (but otherwise unused) inside regionComplex so that clicking
+// the button re-runs the random color assignment without moving a slider.
+viewof regionRegenerate = {
+  const button = Inputs.button("Regenerate colors", {value: 0, reduce: v => v + 1})
+  button.classList.add("ojs-auto")
+  return button
+}
+```
+
+</div>
+
+```{ojs}
+pair(
+  "Region c in K",
+  plotComplex(regionComplex, chartColors, {
+    under: [
+      Plot.line([...region.loop, region.loop[0]], {x: "x", y: "y", fill: VM.plotting.alpha("muted", 0.22), stroke: "none"})
+    ],
+    over: [
+      Plot.arrow(region.edges, {
+        x1: "x1", y1: "y1", x2: "x2", y2: "y2",
+        stroke: chartColors.ink, strokeWidth: 4, headLength: 3.5, insetEnd: 6
+      }),
+      Plot.dot(region.loop, {x: "x", y: "y", fill: d => VM.discreteMath.vertexColor(d.color), stroke: chartColors.ink, strokeWidth: 1.5, r: 6})
+    ]
+  }),
+  "Target Δ",
+  plotTarget({net: region.net, face: signed(region.rainbow.ccw - region.rainbow.cw)}, chartColors)
+)
+```
+
+```{ojs}
+VM.ui.statRow([
+  {label: "Boundary of c goes around", value: signed(region.net[0]), title: "The common coefficient of the three edges of the target: the winding number of the colors along the region's boundary"},
+  {label: "Rainbow in c: ccw − cw", value: difference(region.rainbow), title: "Counterclockwise minus clockwise RGB triangles inside the region"}
+])
+```
+
+</div>
+
+</div>
+
+```{ojs}
+//| output: false
+regionComplex = {
+  regionRegenerate;
+  return buildComplex(regionN, VM.discreteMath.spernerColor)
+}
+
+// The corner region of the chosen size: its boundary loop, that loop's
+// edges as arrows, the rainbow triangles inside it and the coefficients of
+// phi_# of its boundary.
+region = {
+  const m = Math.min(regionSize, regionN)
+  const closed = loopKeys(regionN, m).map(k => regionComplex.points.get(k))
+  const edges = []
+  for (let s = 1; s < closed.length; s++) {
+    edges.push({x1: closed[s - 1].x, y1: closed[s - 1].y, x2: closed[s].x, y2: closed[s].y})
+  }
+  return {
+    loop: closed.slice(0, -1),
+    edges,
+    rainbow: rainbowCount(regionComplex.triangles.filter(tri => tri.minRedWeight >= regionN - m)),
+    net: pushForward(closed.map(p => p.color))
+  }
+}
+```
+
+Sperner's condition enters only at the last stop of the slider, where the region is all of $K$ and its boundary is the one loop whose degree the [lemma](#boundary-degree) computes.
+
+## The geometric proof is a homotopy
+
+The geometric proof moves each vertex in a straight line, $v_t = (1 - t) \cdot v + t \cdot v^{c(v)}$. Extended linearly over every triangle of $K$, this is a homotopy
+\begin{align*}
+\varphi_t \colon \Delta \to \Delta, \qquad \varphi_0 = \mathrm{id}, \qquad \varphi_1 = \varphi.
+\end{align*}
+Under Sperner's condition every vertex on a side of $\Delta$ moves along that side, so $\varphi_t(\partial \Delta) \subseteq \partial \Delta$ for all $t$: it is a homotopy of maps of pairs $(\Delta, \partial \Delta) \to (\Delta, \partial \Delta)$. Homotopic maps induce the same map on homology, so $\varphi$ acts on $H_2(\Delta, \partial \Delta) \cong \mathbb{Z}$ as the identity does, and $\deg \varphi = 1$.
+
+The signed area $|\Delta_t|$ of the geometric proof is this degree. A map of pairs $(\Delta, \partial \Delta) \to (\Delta, \partial \Delta)$ covers every interior point of $\Delta$ the same number of times, counted with sign, namely its degree; so the signed areas of the triangles $\varphi_t(\sigma)$ add up to $\deg \varphi_t$ times the area of $\Delta$. Homotopy invariance does the work that "a quadratic which is constant on an interval is constant" does there.
+
+Without Sperner's condition the image of the boundary, drawn in bold, leaves $\partial \Delta$ for $0 < t < 1$. Then $\varphi_t$ is not a map of pairs, different points of $\Delta$ are covered different numbers of times, and the signed area changes with $t$.
+
+<div class="vm-app" id="homotopy">
+
+<div class="ojs-chart-block ojs-svg-block">
+
+<div class="ojs-chart-controls ojs-grid">
+
+```{ojs}
+viewof morphN = {
+  const slider = Inputs.range([2, 15], {step: 1, value: 5, label: "Number of subdivisions"})
+  slider.classList.add("ojs-fill")
+  return slider
+}
+```
+
+```{ojs}
+viewof morphT = {
+  const slider = Inputs.range([0, 1], {step: 0.01, value: 0.15, label: "Time"})
+  slider.classList.add("ojs-fill")
+  return slider
+}
+```
+
+```{ojs}
+// Referenced (but otherwise unused) inside morphValid/morphInvalid so that
+// clicking the button re-runs both panels' random color assignment.
+viewof morphRegenerate = {
+  const button = Inputs.button("Regenerate colors", {value: 0, reduce: v => v + 1})
+  button.classList.add("ojs-auto")
+  return button
+}
+```
+
+</div>
+
+```{ojs}
+pair(
+  "Sperner's condition satisfied",
+  plotMorph(morphValid, morphT, chartColors),
+  "Sperner's condition violated",
+  plotMorph(morphInvalid, morphT, chartColors)
+)
+```
+
+```{ojs}
+VM.ui.statRow([
+  {label: "Signed area, satisfied", value: signedArea(morphValid, morphT).toFixed(2).replace("-", "−"), title: "Sum of the signed areas of the moved triangles, as a multiple of the area of Δ"},
+  {label: "Signed area, violated", value: signedArea(morphInvalid, morphT).toFixed(2).replace("-", "−"), title: "Sum of the signed areas of the moved triangles, as a multiple of the area of Δ"}
+])
+```
+
+</div>
+
+</div>
+
+```{ojs}
+//| output: false
+morphValid = {
+  morphRegenerate;
+  return buildComplex(morphN, VM.discreteMath.spernerColor)
+}
+
+morphInvalid = {
+  morphRegenerate;
+  return buildComplex(morphN, cornersOnlyColor)
+}
+
+// phi_t of a vertex: the straight line from where it is to the corner of
+// its color.
+moved = t => p => ({
+  x: (1 - t) * p.x + t * corners[p.color].x,
+  y: (1 - t) * p.y + t * corners[p.color].y
+})
+
+// The triangulation at time t, with the image of the boundary in bold over
+// the outline of the target.
+function plotMorph(complex, t, colors) {
+  const position = moved(t)
+  const outline = [...colorNames, "red"].map(name => corners[name])
+  const boundary = loopKeys(complex.N, complex.N).map(k => position(complex.points.get(k)))
+  return plotComplex(complex, colors, {
+    position,
+    under: [
+      Plot.line(outline, {x: "x", y: "y", stroke: colors.muted, strokeWidth: 1, strokeDasharray: "6,4"}),
+      Plot.line(boundary, {x: "x", y: "y", stroke: colors.ink, strokeWidth: 5, strokeLinejoin: "round"})
+    ]
+  })
+}
+
+// The sum of the signed areas of the triangles at time t, as a multiple of
+// the area of the target.
+function signedArea(complex, t) {
+  const position = moved(t)
+  let twice = 0
+  for (const tri of complex.triangles) {
+    const [p, q, r] = tri.keys.map(k => position(complex.points.get(k)))
+    twice += (q.x - p.x) * (r.y - p.y) - (r.x - p.x) * (q.y - p.y)
+  }
+  return twice / (Math.sqrt(3) / 2)
+}
+```
+
+## A weaker hypothesis
+
+The geometric proof ends with a question: the [combinatorial proof](../sperners-lemma-combinatorial-proof/index.qmd) needs only that the number of `RG` edges on the boundary is odd, so does this kind of proof work under that hypothesis too? The [theorem](#degree-theorem) holds for every coloring, and the degree of $\varphi|_{\partial K}$ is the coefficient of the edge $[v^R, v^G]$ in $\varphi_\#$ of the boundary cycle:
+\begin{align*}
+\deg \varphi|_{\partial K} = \#\{\text{boundary edges walked } R \to G\} - \#\{\text{boundary edges walked } G \to R\}.
+\end{align*}
+This has the parity of the number of boundary `RG` edges. If that number is odd, the degree is odd, so it is not $0$, and the number of `RGB` triangles is odd as well. With coefficients in $\mathbb{Z}/2$ the orientations drop out and the square becomes the door-counting of the combinatorial proof.
+
+## References
+
+McLennan, Andrew, and Rabee Tourky. “Using Volume to Prove Sperner’s Lemma.” Economic Theory 35, no. 3 (2008): 593–97. [http://www.jstor.org/stable/40282878](http://www.jstor.org/stable/40282878).

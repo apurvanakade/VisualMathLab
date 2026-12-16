@@ -18,33 +18,11 @@ Authors: Apurva Nakade
 -->
 
 <style>
-/* Page-local: the side-by-side pair of plots in each app. In fullscreen,
-   mathviz's .vm-svg-host letterbox chain makes every wrapper around a
-   figure a centered column; the pair's own wrapper has to stay a row, or
-   the second plot wraps into a column of its own, off the screen. The
-   selector carries .vm-svg-host as well as both block classes so that it
-   outweighs the chain rule, which is
-   `.vm-svg-host:not(:has(.js-plotly-plot)):fullscreen :is(div, figure):has(.vm-fs-figure)`. */
-.sperner-pair {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 1rem;
-}
-.sperner-pair > div {
-  flex: 1 1 280px;
-  min-width: 0;
-}
-.ojs-chart-block.ojs-svg-block.vm-svg-host:fullscreen .sperner-pair {
-  flex-direction: row;
-  flex-wrap: nowrap;
-}
-
 /* The map app with "Show p" off: no marker, and the target is not draggable. */
-.sperner-pair.sperner-point-hidden .sperner-point {
+.sperner-point-hidden .sperner-point {
   display: none;
 }
-.sperner-pair.sperner-point-hidden svg {
+.sperner-point-hidden svg {
   pointer-events: none;
 }
 
@@ -268,7 +246,7 @@ function plotComplex(complex, colors, {position = p => p, under = [], over = []}
 }
 
 // Two captioned plots side by side (one column on a phone).
-pair = (leftTitle, left, rightTitle, right) => html`<div class="sperner-pair">
+pair = (leftTitle, left, rightTitle, right) => html`<div class="vm-figure-row">
   <div><p><b>${leftTitle}</b></p>${left}</div>
   <div><p><b>${rightTitle}</b></p>${right}</div>
 </div>`
@@ -506,7 +484,7 @@ viewof mapPoint = {
   plot.style.touchAction = "none"
   plot.style.cursor = "grab"
 
-  const root = html`<div class="sperner-pair">
+  const root = html`<div class="vm-figure-row">
     <div><p><b>Triangulation K</b></p><div class="sperner-map-host"></div></div>
     <div><p><b>Target Δ</b></p>${plot}</div>
   </div>`

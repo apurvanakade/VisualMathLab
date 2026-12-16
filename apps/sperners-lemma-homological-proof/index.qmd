@@ -51,7 +51,7 @@ Authors: Apurva Nakade
 
 ```{ojs}
 //| output: false
-// VM is the shared utility library, loaded on every page by the mathviz extension. This page uses VM.discreteMath.barycentricTriples, VM.discreteMath.subTriangleTriples, VM.discreteMath.spernerColor, VM.discreteMath.randomColor, VM.discreteMath.vertexColor, VM.plotting.plotOptions, VM.plotting.alpha, VM.ui.statRow.
+// VM is the shared utility library, loaded on every page by the mathviz extension. This page uses VM.discreteMath.barycentricTriples, VM.discreteMath.subTriangleTriples, VM.discreteMath.spernerColor, VM.discreteMath.randomColor, VM.discreteMath.vertexColor, VM.plotting.plotOptions, VM.ui.statRow.
 VM = window.VM
 ```
 
@@ -119,23 +119,19 @@ function buildComplex(N, assignColor) {
     const keys = triple.map(v => v.join(","))
     return {
       keys,
-      // The smallest red weight among the vertices: the triangle lies in
-      // the corner region of size m exactly when this is at least N - m.
-      minRedWeight: Math.min(...triple.map(v => v[2])),
       sign: rainbowSign(keys.map(k => points.get(k).color))
     }
   })
   return {N, points, triangles}
 }
 
-// The boundary of the corner region of size m (the m rows of small
-// triangles nearest the red corner; m = N is all of K), as a closed
-// counterclockwise loop of 3m edges starting at the red corner.
-function loopKeys(N, m) {
+// The boundary of K, as a closed counterclockwise loop of 3N edges
+// starting at the red corner.
+function boundaryKeys(N) {
   const keys = []
-  for (let a = 0; a <= m; a++) keys.push([a, 0, N - a])
-  for (let j = 1; j <= m; j++) keys.push([m - j, j, N - m])
-  for (let j = 1; j <= m; j++) keys.push([0, m - j, N - m + j])
+  for (let a = 0; a <= N; a++) keys.push([a, 0, N - a])
+  for (let j = 1; j <= N; j++) keys.push([N - j, j, 0])
+  for (let j = 1; j <= N; j++) keys.push([0, N - j, j])
   return keys.map(k => k.join(","))
 }
 
@@ -279,9 +275,8 @@ function plotComplex(complex, colors, {position = p => p, under = [], over = []}
 
 // The target triangle. `net` is the coefficient of each oriented boundary
 // edge (R to G, G to B, B to R); `marker` the color whose corner is ringed;
-// `move` the step just taken, {from, to}; `face` the coefficient of the
-// triangle itself.
-function plotTarget({net, marker = null, move = null, face = null}, colors) {
+// `move` the step just taken, {from, to}.
+function plotTarget({net, marker = null, move = null}, colors) {
   const pts = colorNames.map(name => ({...corners[name], color: name, letter: name[0].toUpperCase()}))
   const center = {x: 0.5, y: Math.sqrt(3) / 6}
 
@@ -304,9 +299,6 @@ function plotTarget({net, marker = null, move = null, face = null}, colors) {
     }),
     Plot.text(edges, {x: "labelX", y: "labelY", text: "text", fill: colors.ink, fontSize: 30})
   ]
-  if (face !== null) {
-    marks.push(Plot.text([center], {x: "x", y: "y", text: () => face, fill: colors.accent2, fontSize: 56, fontWeight: 600}))
-  }
   if (move) {
     marks.push(Plot.arrow([move], {
       x1: d => corners[d.from].x, y1: d => corners[d.from].y,
@@ -442,7 +434,7 @@ walkRainbow = rainbowCount(walkComplex.triangles)
 // the move the last edge made on the target (if its ends differ in color)
 // and the target edges' coefficients.
 walk = {
-  const loop = loopKeys(walkN, walkN).map(k => walkComplex.points.get(k))
+  const loop = boundaryKeys(walkN).map(k => walkComplex.points.get(k))
   const k = Math.min(walkStep, loop.length - 1)
   const walked = loop.slice(0, k + 1)
   const current = walked[k]
@@ -512,105 +504,6 @@ If the coloring satisfies Sperner's condition, then
 \#\{\text{counterclockwise } \texttt{RGB} \text{ triangles}\} = \#\{\text{clockwise } \texttt{RGB} \text{ triangles}\} + 1.
 \end{align*}
 :::
-
-## Any region
-
-Nothing in the square is special to the whole of $K$. The identity underneath it is $\partial \varphi_\# = \varphi_\# \partial$, and it holds for every 2-chain. Take $c$ to be the sum of the triangles in a region of $K$: then $\varphi_\#(c)$ is the signed count of the rainbow triangles in the region, times $\Delta$, and $\varphi_\#(\partial c)$ is the walk around the region's boundary, pushed onto $\partial \Delta$. So the signed count of rainbow triangles inside any region is the number of times the colors on its boundary go around $R \to G \to B$.
-
-Here the region is a corner of $K$, outlined with its boundary $\partial c$. The number in the middle of $\Delta$ is the coefficient of $\varphi_\#(c)$; the numbers on its edges are the coefficients of $\varphi_\#(\partial c)$.
-
-<div class="vm-app" id="region">
-
-<div class="ojs-chart-block ojs-svg-block">
-
-<div class="ojs-chart-controls ojs-grid">
-
-```{ojs}
-viewof regionN = {
-  const slider = Inputs.range([2, 15], {step: 1, value: 6, label: "Number of subdivisions"})
-  slider.classList.add("ojs-fill")
-  return slider
-}
-```
-
-```{ojs}
-viewof regionSize = {
-  const slider = Inputs.range([1, regionN], {step: 1, value: Math.ceil(regionN / 2), label: "Region size"})
-  slider.classList.add("ojs-fill")
-  return slider
-}
-```
-
-```{ojs}
-// Referenced (but otherwise unused) inside regionComplex so that clicking
-// the button re-runs the random color assignment without moving a slider.
-viewof regionRegenerate = {
-  const button = Inputs.button("Regenerate colors", {value: 0, reduce: v => v + 1})
-  button.classList.add("ojs-auto")
-  return button
-}
-```
-
-</div>
-
-```{ojs}
-pair(
-  "Region c in K",
-  plotComplex(regionComplex, chartColors, {
-    under: [
-      Plot.line([...region.loop, region.loop[0]], {x: "x", y: "y", fill: VM.plotting.alpha("muted", 0.22), stroke: "none"})
-    ],
-    over: [
-      Plot.arrow(region.edges, {
-        x1: "x1", y1: "y1", x2: "x2", y2: "y2",
-        stroke: chartColors.ink, strokeWidth: 4, headLength: 3.5, insetEnd: 6
-      }),
-      Plot.dot(region.loop, {x: "x", y: "y", fill: d => VM.discreteMath.vertexColor(d.color), stroke: chartColors.ink, strokeWidth: 1.5, r: 6})
-    ]
-  }),
-  "Target Δ",
-  plotTarget({net: region.net, face: signed(region.rainbow.ccw - region.rainbow.cw)}, chartColors)
-)
-```
-
-```{ojs}
-VM.ui.statRow([
-  {label: "Boundary of c goes around", value: signed(region.net[0]), title: "The common coefficient of the three edges of the target: the winding number of the colors along the region's boundary"},
-  {label: "Rainbow in c: ccw − cw", value: difference(region.rainbow), title: "Counterclockwise minus clockwise RGB triangles inside the region"}
-])
-```
-
-</div>
-
-</div>
-
-```{ojs}
-//| output: false
-regionComplex = {
-  regionRegenerate;
-  return buildComplex(regionN, VM.discreteMath.spernerColor)
-}
-
-// The corner region of the chosen size: its boundary loop, that loop's
-// edges as arrows, the rainbow triangles inside it and the coefficients of
-// phi_# of its boundary.
-region = {
-  const m = Math.min(regionSize, regionN)
-  const closed = loopKeys(regionN, m).map(k => regionComplex.points.get(k))
-  const edges = []
-  for (let s = 1; s < closed.length; s++) {
-    edges.push({x1: closed[s - 1].x, y1: closed[s - 1].y, x2: closed[s].x, y2: closed[s].y})
-  }
-  return {
-    loop: closed.slice(0, -1),
-    edges,
-    rainbow: rainbowCount(regionComplex.triangles.filter(tri => tri.minRedWeight >= regionN - m)),
-    net: pushForward(closed.map(p => p.color))
-  }
-}
-```
-
-Sperner's condition enters only at the last stop of the slider, where the region is all of $K$ and its boundary is the one loop whose degree the [lemma](#boundary-degree) computes.
 
 ## The geometric proof is a homotopy
 
@@ -702,7 +595,7 @@ moved = t => p => ({
 function plotMorph(complex, t, colors) {
   const position = moved(t)
   const outline = [...colorNames, "red"].map(name => corners[name])
-  const boundary = loopKeys(complex.N, complex.N).map(k => position(complex.points.get(k)))
+  const boundary = boundaryKeys(complex.N).map(k => position(complex.points.get(k)))
   return plotComplex(complex, colors, {
     position,
     under: [

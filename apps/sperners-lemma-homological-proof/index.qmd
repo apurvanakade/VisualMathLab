@@ -408,7 +408,7 @@ and extend linearly over every simplex. Any set of vertices of $\Delta$ spans a 
 
 Paint $\Delta$ by blending its three corner colors, and paint every point of $K$ with the color of the point $\varphi$ sends it to. An `RGB` triangle then shows all of $\Delta$, mirrored when $\varphi$ turns it over; a triangle with two colors shows one edge of $\Delta$, and a triangle with one color a single corner.
 
-Drag the point $p$ in $\Delta$: the marks in $K$ are the points that $\varphi$ sends to $p$. While $p$ is inside $\Delta$ there is one in each `RGB` triangle, a ring where $\varphi$ keeps the orientation and a filled dot where it reverses it. When $p$ is on an edge they join into paths; on the edge from $R$ to $G$ these are the paths through the doors of the [combinatorial proof](../sperners-lemma-combinatorial-proof/index.qmd).
+Drag the point $p$ in $\Delta$: the marks in $K$ are the points that $\varphi$ sends to $p$. While $p$ is inside $\Delta$ there is one in each `RGB` triangle, a ring where $\varphi$ keeps the orientation and a filled dot where it reverses it. When $p$ is on an edge they join into paths.
 
 <div class="vm-app" id="map">
 
@@ -587,6 +587,10 @@ mapDraw = {
   host.replaceChildren(plotPullback(mapComplex, mapShade, mapPreimage, chartColors))
 }
 ```
+
+With $p$ on the edge from $R$ to $G$, these are the paths of the [combinatorial proof](../sperners-lemma-combinatorial-proof/index.qmd). The points sent to $p$ lie only in triangles that have both an `R` and a `G` vertex, and they meet the edges of $K$ only on `RG` edges: the doors. In an `RRG` or `RGG` triangle they form a segment from one door to the other, the walk through a room with two doors. In an `RGB` triangle there is a single point, on the triangle's one door, and a path stops there. A path can also stop where it reaches a door on the boundary of $K$. The combinatorial proof crosses each door at its midpoint, which is where $p$ starts; moving $p$ along the edge slides the crossings along the doors and changes nothing else.
+
+Every path has two ends, so the number of ends is even. The ends are the `RGB` triangles and the boundary doors, so these two have the same parity, and under Sperner's condition the boundary doors all lie on the bottom side and are odd in number. That is the whole combinatorial proof, read off the points over a single $p$. The rest of this page gets the same count with signs from points $p$ inside $\Delta$.
 
 On chains,
 \begin{align*}

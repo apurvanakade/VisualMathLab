@@ -619,7 +619,9 @@ Adding up over all the triangles of $K$,
 \varphi_*[K] = \sum_\sigma \varphi_\#(\sigma) = \big( \#\{\text{positive } \texttt{RGB} \text{ triangles}\} - \#\{\text{negative } \texttt{RGB} \text{ triangles}\} \big) \cdot [\Delta].
 \end{align*}
 
-::: {#degree-theorem .callout-note title="Theorem: the degree counts rainbow triangles"}
+::: {#thm-degree}
+## The degree counts rainbow triangles
+
 For every coloring of the vertices of $K$,
 \begin{align*}
 d = \#\{\text{positive } \texttt{RGB} \text{ triangles}\} - \#\{\text{negative } \texttt{RGB} \text{ triangles}\}.
@@ -648,23 +650,30 @@ This is the same problem one dimension down, and we compute it the same way. The
 \begin{align*}
 \varphi_\#[\partial K] = d \cdot [R, G] + d \cdot [G, B] + d \cdot [B, R].
 \end{align*}
-So $d$ is the coefficient of any one edge of $\Delta$ on the left side. Take the edge $[R, G]$; the other two would do as well. A boundary edge of $K$ whose ends, read counterclockwise, are colored $R$ then $G$ contributes $[R, G]$, one colored $G$ then $R$ contributes $-[R, G]$, and no other edge contributes to this coefficient. So:
+So $d$ is the coefficient of each of the three edges of $\Delta$ on the left side. A boundary edge of $K$ whose ends, read counterclockwise, are colored $R$ then $G$ contributes $[R, G]$, one colored $G$ then $R$ contributes $-[R, G]$, and no other edge contributes to the coefficient of $[R, G]$. The same holds for $[G, B]$ and $[B, R]$. With @thm-degree:
 
-::: {#boundary-theorem .callout-note title="Theorem: the degree counts boundary edges"}
+::: {#thm-boundary}
+## Rainbow triangles count boundary edges
+
 For every coloring of the vertices of $K$,
 \begin{align*}
-d = \#\{\text{boundary edges } R \to G\} - \#\{\text{boundary edges } G \to R\}.
+\#\{\text{positive } \texttt{RGB}\} - \#\{\text{negative } \texttt{RGB}\}
+&= \#\{\text{boundary edges } R \to G\} - \#\{\text{boundary edges } G \to R\} \\
+&= \#\{\text{boundary edges } G \to B\} - \#\{\text{boundary edges } B \to G\} \\
+&= \#\{\text{boundary edges } B \to R\} - \#\{\text{boundary edges } R \to B\},
 \end{align*}
+each boundary edge read counterclockwise.
 :::
 
-Under Sperner's condition this difference is $1$, which is Sperner's lemma in dimension $1$.
+In particular the three counts on the boundary are equal.
+
+This is nothing but Sperner's lemma in dimension $1$. It is not hard to show that under Sperner's condition this number is $1$.
 
 ::: {.callout-tip title="Exercise"}
 Show that in a row of vertices colored $R$ or $G$, starting with $R$ and ending with $G$,
 \begin{align*}
 \#\{\text{edges } R \to G\} - \#\{\text{edges } G \to R\} = 1.
 \end{align*}
-Use the argument of this section one dimension down.
 :::
 
 <div class="vm-app" id="side">
@@ -759,38 +768,30 @@ sideEdges = {
 }
 ```
 
-By the exercise, $d = 1$ under Sperner's condition. With the [first theorem](#degree-theorem), this is the strong form of Sperner's lemma from the geometric proof:
+By the exercise, all four numbers are $1$ under Sperner's condition. This is the strong form of Sperner's lemma from the geometric proof:
 
-::: {#sperner-strong .callout-note title="Corollary: Sperner's lemma, strong form"}
+::: {#cor-sperner-strong}
+## Sperner's lemma, strong form
+
 If the coloring satisfies Sperner's condition, then
 \begin{align*}
 \#\{\text{positive } \texttt{RGB} \text{ triangles}\} = \#\{\text{negative } \texttt{RGB} \text{ triangles}\} + 1.
 \end{align*}
 :::
 
-The proof is an induction on the dimension. For a triangulation $K$ of an $n$-simplex $\Delta^n$ with a Sperner coloring, $\varphi$ is a map of pairs $(K, \partial K) \to (\Delta^n, \partial \Delta^n)$, and its degree is the number of positive rainbow simplices minus the number of negative ones. The connecting homomorphism identifies this degree with the degree of $\varphi$ on the boundary sphere, and comparing the coefficients of one facet of $\Delta^n$ identifies that with the degree of $\varphi$ on one facet of $K$, which is a Sperner coloring in dimension $n - 1$. The induction starts with a single point.
+This is an induction on the dimension: the connecting homomorphism turns Sperner's lemma for the triangle into Sperner's lemma for one of its sides. The same step takes dimension $n$ to dimension $n - 1$.
 
-The two theorems together hold for every coloring:
-\begin{align*}
-\#\{\text{positive } \texttt{RGB}\} - \#\{\text{negative } \texttt{RGB}\} = \#\{\text{boundary edges } R \to G\} - \#\{\text{boundary edges } G \to R\}.
-\end{align*}
-This is the path count of the [combinatorial proof](#connection-to-the-combinatorial-proof) with signs: mod $2$ it says that the number of `RGB` triangles has the parity of the number of boundary doors. It also answers the question at the end of the [geometric proof](../sperners-lemma-geometric-proof/index.qmd). If the number of boundary `RG` edges is odd, then $d$ is odd, and so is the number of `RGB` triangles; Sperner's condition is not needed.
+Mod $2$, @thm-boundary is the path count of the [combinatorial proof](#connection-to-the-combinatorial-proof): the number of `RGB` triangles has the parity of the number of boundary doors. It also answers the question at the end of the [geometric proof](../sperners-lemma-geometric-proof/index.qmd). If the number of boundary `RG` edges is odd, then so is the number of `RGB` triangles; Sperner's condition is not needed.
 
 ## Second proof: a homotopy
 
-Assume Sperner's condition again. As a space $K$ is the triangle $\Delta$, and $[K] = [\Delta]$ in $H_2(\Delta, \partial \Delta)$, so $\varphi$ is a map of pairs from $(\Delta, \partial \Delta)$ to itself and $d$ is its degree in the usual sense. Join $\varphi$ to the identity by straight lines:
+The [geometric proof](../sperners-lemma-geometric-proof/index.qmd) moves each vertex of $K$ in a straight line to the corner of its color, and each triangle with its vertices:
 \begin{align*}
-\varphi_t(x) = (1 - t) \cdot x + t \cdot \varphi(x), \qquad \varphi_0 = \mathrm{id}, \qquad \varphi_1 = \varphi.
+\varphi_t(x) = (1 - t) \cdot x + t \cdot \varphi(x).
 \end{align*}
-Sperner's condition says that $\varphi$ maps each side of $\Delta$ into itself, so $\varphi_t$ does too, and $\varphi_t(\partial \Delta) \subseteq \partial \Delta$ for all $t$. This is a homotopy of maps of pairs from the identity to $\varphi$. So $\varphi_*$ is the identity and $d = 1$.
+This is a homotopy from the identity to $\varphi$. Under Sperner's condition it maps $\partial \Delta$ into $\partial \Delta$ at every time $t$, so it is a homotopy of maps of pairs, and $\varphi$ has the degree of the identity: $d = 1$.
 
-This is the [geometric proof](../sperners-lemma-geometric-proof/index.qmd). That proof moves each vertex in a straight line to the corner of its color, $v_t = (1 - t) \cdot v + t \cdot \varphi(v)$, and moves each triangle with its vertices; this is $\varphi_t$. It then follows the signed area $|\Delta_t|$, the sum of the signed areas of the triangles $\varphi_t(\sigma)$. A map of pairs $(\Delta, \partial \Delta) \to (\Delta, \partial \Delta)$ covers every interior point of $\Delta$ the same number of times, counted with sign, and that number is its degree. So
-\begin{align*}
-|\Delta_t| = \deg(\varphi_t) \cdot |\Delta|.
-\end{align*}
-The geometric proof shows that $|\Delta_t|$ does not change with $t$ by computing it: it is a quadratic polynomial in $t$ that is constant on an interval. Here homotopy invariance says the same. At $t = 0$ the signed area is $|\Delta|$. At $t = 1$ every triangle is $\Delta$, $-\Delta$ or collapsed, and the signed area is the number of positive `RGB` triangles minus the number of negative ones, times $|\Delta|$.
-
-Without Sperner's condition the image of the boundary, drawn in bold, leaves $\partial \Delta$ for $0 < t < 1$. Then $\varphi_t$ is not a map of pairs, different points of $\Delta$ are covered different numbers of times, and the signed area changes with $t$.
+The signed area that the geometric proof follows is $\deg(\varphi_t) \cdot |\Delta|$, so it does not change with $t$. Without Sperner's condition the image of the boundary, drawn in bold, leaves $\partial \Delta$; then $\varphi_t$ is not a map of pairs, and the signed area changes.
 
 <div class="vm-app" id="homotopy">
 

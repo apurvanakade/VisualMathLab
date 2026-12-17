@@ -10,6 +10,9 @@
 // apps/<slug>/index.qmd whose `topic:` is the topic page's `title:` (in the
 // app's `order:`). _quarto.yml loads it through `metadata-files:`.
 //
+// It also writes `topic-pages:`, each topic page's title and address, which
+// _filters/topic-link.lua uses to link an app's title block to its topic.
+//
 // apps/ is flat, so a sidebar glob can't split it by topic; this script is
 // what lets a new page appear in the sidebar without a hand-kept list. It
 // runs as a pre-render hook, so every render and preview regenerates it,
@@ -116,6 +119,13 @@ export function buildSidebar () {
     for (const app of members) {
       lines.push(`            - ${app.path}`)
     }
+  }
+  // Root-relative, like _includes/chrome.html: the link is the same from
+  // every page depth.
+  lines.push('topic-pages:')
+  for (const topic of topics) {
+    lines.push(`  - title: ${JSON.stringify(topic.title)}`)
+    lines.push(`    href: /${path.dirname(topic.path)}/`)
   }
   return lines.join('\n') + '\n'
 }

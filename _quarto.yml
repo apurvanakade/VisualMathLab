@@ -45,6 +45,9 @@ execute:
 # in include-in-header. See CLAUDE.md.
 filters:
   - mathviz
+  # Looks up an app page's topic page, for the link under its title
+  # (_partials/title-block.html).
+  - _filters/topic-link.lua
 mathviz:
   # Emitted as <meta name="referrer"> ahead of the CDN tags the filter adds,
   # so no third-party origin sees a page's path or query string (which is
@@ -81,6 +84,10 @@ format:
       dark: [_extensions/apurvanakade/mathviz/theme/mathviz-dark.scss, site.scss]
     toc: false
     html-math-method: mathjax
+    # Quarto's title block with a link to the page's topic in place of its
+    # categories. See its header comment.
+    template-partials:
+      - _partials/title-block.html
     # The split layout and the phone notice: this site's own chrome
     # in _chrome/. See its header comment. (The sidebar rail is mathviz's.)
     include-in-header:

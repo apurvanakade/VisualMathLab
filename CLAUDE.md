@@ -446,7 +446,7 @@ A page that draws its own SVG has no Plotly modebar. mathviz's `svg-modebar.js` 
    - `order:` one higher than the topic's current last app;
    - `categories:` from the fixed vocabulary (see Conventions), including `Computational Math`;
    - `description:`: a short plain-text imperative phrase ending in a period, like `"Find a root by following tangent lines down to the x-axis."` No math markup: it is excerpted verbatim onto the listing card. Without one, Quarto falls back to the page's first prose paragraph, which on these pages is the trailing explanation, not a summary.
-   - `image:`: the listing-card thumbnail (`npm run thumbs`).
+   - `image:`: the listing-card thumbnail. `npm run thumbs` shoots it from a Plotly chart (`.plotly-box-large`) only; a page built on an SVG/DOM visual (the Sperner's Lemma pages, butcher-tableau) needs one made by hand.
 
 ### Adding a new expository/proof page (Sperner's Lemma, or any future non-computational-math topic)
 

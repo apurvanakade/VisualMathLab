@@ -18,14 +18,6 @@ Authors: Apurva Nakade
 -->
 
 <style>
-/* The map app with "Show p" off: no marker, and the target is not draggable. */
-.sperner-point-hidden .sperner-point {
-  display: none;
-}
-.sperner-point-hidden svg {
-  pointer-events: none;
-}
-
 /* The two orientation shades named in the prose, matching the hatch fills
    makeOrientationDefs draws (the accent2 hue at a light and a dark
    opacity). */
@@ -122,19 +114,6 @@ function boundaryKeys(N) {
   for (let j = 1; j <= N; j++) keys.push([0, N - j, j])
   return keys.map(k => k.join(","))
 }
-
-// Counterclockwise and clockwise rainbow triangles among `triangles`.
-function rainbowCount(triangles) {
-  let ccw = 0, cw = 0
-  for (const tri of triangles) {
-    if (tri.sign === 1) ccw += 1
-    if (tri.sign === -1) cw += 1
-  }
-  return {ccw, cw}
-}
-
-// "ccw − cw = difference", with a true minus sign on a negative difference.
-difference = ({ccw, cw}) => `${ccw} − ${cw} = ${ccw < cw ? "−" : ""}${Math.abs(ccw - cw)}`
 ```
 
 ```{ojs}
@@ -379,7 +358,8 @@ function plotPullback(complex, shade, pre, colors) {
 }
 ```
 
-The [geometric proof](../sperners-lemma-geometric-proof/index.qmd) of [Sperner's lemma](../sperners-lemma-statement/index.qmd) slides every vertex of the triangulation to the corner of its own color. Where the vertices end up, at time $t = 1$, is a simplicial map, and the proof is a computation of its degree. This page redoes that proof in simplicial homology.
+
+Because of my background in algebraic geometry, the following proof of [Sperner's lemma](../sperners-lemma-statement/index.qmd) is the one that comes most natural to me. But as I was creating the app, I discovered to my surprise, that this proof connects both the [combinatorial proof](../sperners-lemma-combinatorial-proof/index.qmd) and the [geometric proof](../sperners-lemma-geometric-proof/index.qmd).
 
 ## The coloring is a simplicial map
 
@@ -394,41 +374,24 @@ A coloring of the vertices of $K$ is a map $c$ from the vertices of $K$ to $\{R,
 \end{align*}
 and extend linearly over every simplex. Any set of vertices of $\Delta$ spans a face of $\Delta$, so $\varphi \colon K \to \Delta$ is a simplicial map, whatever the coloring. It maps a triangle $\sigma$ onto $\Delta$ exactly when $\sigma$ is an `RGB` triangle, and collapses every other triangle onto an edge or a corner.
 
-Paint $\Delta$ by blending its three corner colors, and paint every point of $K$ with the color of the point $\varphi$ sends it to. An `RGB` triangle then shows all of $\Delta$, mirrored when $\varphi$ turns it over; a triangle with two colors shows one edge of $\Delta$, and a triangle with one color a single corner.
-
-Tick "Show p" and drag the point $p$ in $\Delta$: the marks in $K$ are the points that $\varphi$ sends to $p$. While $p$ is inside $\Delta$ there is one in each `RGB` triangle, a ring where $\varphi$ keeps the orientation and a filled dot where it reverses it. When $p$ is on an edge they join into paths.
-
-<div class="vm-app" id="map">
+<div class="vm-app" id="coloring">
 
 <div class="ojs-chart-block ojs-svg-block">
 
 <div class="ojs-chart-controls ojs-row">
 
 ```{ojs}
-viewof mapN = {
-  const slider = Inputs.range([2, 8], {step: 1, value: 3, label: "Number of subdivisions"})
+viewof colorN = {
+  const slider = Inputs.range([2, 8], {step: 1, value: 5, label: "Number of subdivisions"})
   slider.classList.add("ojs-fill")
   return slider
 }
 ```
 
 ```{ojs}
-// Hides the point p and the points over it, leaving the shading alone.
-// A one-box checkbox group rather than Inputs.toggle, which sets its label
-// and its box at opposite ends of the bar. Unlabelled: the option names
-// itself.
-viewof mapShown = Inputs.checkbox(["Show p"], {value: []})
-```
-
-```{ojs}
-//| output: false
-mapShow = mapShown.length > 0
-```
-
-```{ojs}
-// Referenced (but otherwise unused) inside mapComplex so that clicking the
+// Referenced (but otherwise unused) inside colorComplex so that clicking the
 // button re-runs the random color assignment without moving the slider.
-viewof mapRegenerate = {
+viewof colorRegenerate = {
   const button = Inputs.button("Regenerate colors", {value: 0, reduce: v => v + 1})
   button.classList.add("ojs-auto")
   return button
@@ -436,6 +399,54 @@ viewof mapRegenerate = {
 ```
 
 </div>
+
+```{ojs}
+// The map app's two panels without the shading: K with its vertex colors,
+// and the target's three corners.
+{
+  const left = diagramFrame(0)
+  const triangles = colorComplex.triangles.map(tri => ({
+    type: "Feature",
+    geometry: {type: "Polygon", coordinates: [[...tri.keys, tri.keys[0]].map(k => [colorComplex.points.get(k).x, colorComplex.points.get(k).y])]}
+  }))
+  const pts = colorNames.map(name => ({...corners[name], color: name, letter: name[0].toUpperCase()}))
+  return pair(
+    "Triangulation K",
+    Plot.plot(VM.plotting.plotOptions({
+      ...left,
+      marks: [
+        Plot.geo({type: "FeatureCollection", features: triangles}, {fill: "none", stroke: chartColors.muted, strokeWidth: 1}),
+        Plot.dot([...colorComplex.points.values()], {x: "x", y: "y", fill: d => VM.discreteMath.vertexColor(d.color), stroke: chartColors.halo, strokeWidth: 1.5, r: 6})
+      ]
+    })),
+    "Target Δ",
+    Plot.plot(VM.plotting.plotOptions({
+      ...diagramFrame(0.16),
+      marks: [
+        Plot.line([...pts, pts[0]], {x: "x", y: "y", stroke: chartColors.muted, strokeWidth: 1}),
+        Plot.dot(pts, {x: "x", y: "y", fill: d => VM.discreteMath.vertexColor(d.color), stroke: chartColors.halo, strokeWidth: 2, r: 20}),
+        Plot.text(pts, {x: "x", y: "y", text: "letter", fill: chartColors.halo, fontSize: 22, fontWeight: 700})
+      ]
+    }))
+  )
+}
+```
+
+</div>
+
+</div>
+
+```{ojs}
+//| output: false
+colorComplex = {
+  colorRegenerate;
+  return buildComplex(colorN, VM.discreteMath.spernerColor)
+}
+```
+
+<div class="vm-app" id="map">
+
+<div class="ojs-chart-block ojs-svg-block">
 
 ```{ojs}
 // Both panels. The value is the point p, as its weights {red, green, blue}
@@ -552,23 +563,14 @@ viewof mapPoint = {
 }
 ```
 
-```{ojs}
-VM.ui.statRow(!mapShow ? [] : [
-  {label: "p", value: mapPreimage.zero.length === 0 ? "inside Δ" : mapPreimage.zero.length === 1 ? `on the edge ${colorNames.filter(name => !mapPreimage.zero.includes(name)).map(name => name[0].toUpperCase()).join("")}` : `the corner ${colorNames.find(name => !mapPreimage.zero.includes(name))[0].toUpperCase()}`},
-  {label: "Over p: kept − reversed", value: mapPreimage.zero.length === 0 ? difference(rainbowCount(mapComplex.triangles)) : "–", title: "For p inside Δ: the points of K sent to p where φ keeps the orientation, minus those where it reverses it"}
-])
-```
-
 </div>
 
 </div>
 
 ```{ojs}
 //| output: false
-mapComplex = {
-  mapRegenerate;
-  return buildComplex(mapN, VM.discreteMath.spernerColor)
-}
+// The same coloring as the figure above, so its controls drive both.
+mapComplex = colorComplex
 
 // The shadings read the palette, so they are redrawn on a theme toggle.
 mapShade = {
@@ -586,11 +588,13 @@ mapPreimage = preimage(mapComplex, mapPoint)
 // Redraws the triangulation into the left panel of viewof mapPoint.
 mapDraw = {
   const host = viewof mapPoint.querySelector(".sperner-map-host")
-  const nothing = {zero: [], points: [], segments: [], triangles: []}
-  host.replaceChildren(plotPullback(mapComplex, mapShade, mapShow ? mapPreimage : nothing, chartColors))
-  viewof mapPoint.classList.toggle("sperner-point-hidden", !mapShow)
+  host.replaceChildren(plotPullback(mapComplex, mapShade, mapPreimage, chartColors))
 }
 ```
+
+Paint $\Delta$ by blending its three corner colors, and paint every point of $K$ with the color of the point $\varphi$ sends it to. An `RGB` triangle then shows all of $\Delta$, mirrored when $\varphi$ turns it over; a triangle with two colors shows one edge of $\Delta$, and a triangle with one color a single corner.
+
+Drag the point $p$ in $\Delta$: the marks in $K$ are the points that $\varphi$ sends to $p$. While $p$ is inside $\Delta$ there is one in each `RGB` triangle, a ring where $\varphi$ keeps the orientation and a filled dot where it reverses it. When $p$ is on an edge they join into paths.
 
 With $p$ on the edge from $R$ to $G$, these are the paths of the [combinatorial proof](../sperners-lemma-combinatorial-proof/index.qmd). The points sent to $p$ lie only in triangles that have both an `R` and a `G` vertex, and they meet the edges of $K$ only on `RG` edges: the doors. In an `RRG` or `RGG` triangle they form a segment from one door to the other, the walk through a room with two doors. In an `RGB` triangle there is a single point, on the triangle's one door, and a path stops there. A path can also stop where it reaches a door on the boundary of $K$. The combinatorial proof crosses each door at its midpoint, which is where $p$ starts; moving $p$ along the edge slides the crossings along the doors and changes nothing else.
 

@@ -127,12 +127,13 @@ Any app page loaded with `?embed=1` renders the app alone (its controls and char
   - `npm run verify` fails an app page with no `.vm-app`.
 - **The machinery is mathviz's opt-in chrome**, switched on by `mathviz: {share: {site-url, embed-docs}}` in `_quarto.yml` (see "The mathviz library"). What a page author needs to know of it:
   - `embed.js` keeps the `embed` value across the `history.replaceState` rewrite every app does from its `committed`/`urlSyncControls` cells. That matters for a page that builds its query string from scratch (`apps/distribution-relationships/index.qmd`'s `new URLSearchParams()`); a page should still prefer starting from `location.search`.
-  - `embed.css` hides mathviz's and Quarto's chrome, everything in `#quarto-document-content` outside the chosen block, and any element carrying **`data-vm-embed-hide`**. A new element of this site's own chrome gets that attribute (the consent banner has it); a new piece of mathviz chrome goes in `embed.css`'s hide list.
+  - `embed.js` is a synchronous `<head>` script: it puts `vm-embed` on `<html>` before `<body>` exists, so the chrome never paints. At `DOMContentLoaded` it marks the chosen block `vm-app-active`: the one whose `id` is the `embed` value, else the page's first `.vm-app`.
+  - `embed.css` hides, on `html.vm-embed`: the navbar, sidebar, glass, rail, title block, footer, page navigation, share bar/dialog, and any element carrying **`data-vm-embed-hide`**. It zeroes the fixed-navbar body padding. In `#quarto-document-content` it hides everything that is neither the `.vm-app-active` block, inside it, nor one of its ancestors (a `:has()` rule, so the block may sit at any depth, such as inside a heading's `<section>`). A new element of this site's own chrome gets that attribute (the consent banner has it); a new piece of mathviz chrome goes in `embed.css`'s hide list.
   - Every chrome script returns early on `html.vm-embed`: mathviz's share and sidebar rail, this site's mobile warning and split layout, the consent banner and giscus.
 - **The Share button**: mathviz's `share.js` puts one first in every `.vm-app` block, so a multi-app page gets one per block, each writing the right `embed=<id>`.
   - Its `<dialog>` offers the page's link (with and without the current inputs) and the `?embed=` `<iframe>` snippet, with a "Keep the current inputs" checkbox (it reads `location.search`, which the `committed`/`urlSyncControls` cells keep current) and a frame-height field: 900 for a Plotly chart, else the block's measured height.
   - Links point at `share.site-url`; the dialog links `embed-docs` (`embed.html`).
-  - The dialog is appended to `document.body`. `npm run verify`'s button loop closes any dialog it opens, since a modal `<dialog>` makes the rest of the page inert.
+  - The dialog is created once, on first open, and appended to `document.body` (outside `#quarto-document-content`). `npm run verify`'s button loop closes any dialog it opens, since a modal `<dialog>` makes the rest of the page inert.
   - **Keep the snippet shape in `share.js` and `embed.qmd` in sync.** No test covers the match: mathviz's `src/chrome/share.test.js` covers only the pure builders.
 - **An embed page is the same page hidden, not a separate render**: the whole page downloads and its hidden OJS cells run. Negligible at these sizes. If it ever isn't, the next step is a `{{< include >}}` split (fragment + page + embed stub per app), not a second repo.
 
@@ -193,6 +194,9 @@ The site's look is mathviz's optional Quarto theme. mathviz's docs cover how it 
 
 - **Wiring**: `_quarto.yml`'s `format.html.theme.light`/`.dark` list `_extensions/apurvanakade/mathviz/theme/mathviz-light.scss`/`mathviz-dark.scss`, then this site's `site.scss`.
 - **One source per color**: mathviz's `src/css/tokens.css`. The theme sets Bootstrap's variables from the `$vm-*` tokens, so Quarto's chrome (navbar, cards, callouts, tables) and the mathviz panels cannot disagree. It re-emits the tokens as runtime `--vm-*` custom properties, which charts read through `getComputedStyle`; a Sass variable doesn't survive into the page.
+  - Each generated file has two layers. `scss:defaults` sets the `$vm-*` tokens (`!default`) and Bootstrap's variables from them (`$body-bg`, `$link-color`, `$border-color`, `$font-family-sans-serif`, ...). `scss:rules` re-emits the tokens on `:root` (light) or `body.quarto-dark` (dark), plus `--vm-font-sans` and `--vm-font-weight-display` (the thin titles).
+  - mathviz's `build.mjs` generates both files from `src/theme/theme.scss` (see "Site extras" in mathviz's `docs/reference/internals.qmd`).
+- **The theme also carries the generic Quarto chrome rules**: translucent navbar, footer, listing cards, quiet callouts, wide display math.
 - **To re-theme**:
   - every mathviz site: change mathviz's `tokens.css`;
   - this site alone: set a `$vm-*` token in `site.scss`. Listed after mathviz's files, it wins and flows into both Bootstrap and `--vm-*`. It holds one today, `$vm-card-width: 16rem`, so the homepage Gallery fits three cards across the body column.
@@ -204,8 +208,8 @@ The site's look is mathviz's optional Quarto theme. mathviz's docs cover how it 
 - **The sidebar rail** (mathviz's `sidebar-rail` option): `#quarto-sidebar` is off-canvas at every width, behind a small always-visible rail at the left edge. Click the hamburger to open, click to pin, `Escape` or click outside to close.
   - `sidebar-rail: {default: closed}`: closed at every width until the reader pins it, not mathviz's default of pinned from 992px up, because a split page's app pane fills the window.
   - The pin is kept in `localStorage` under mathviz's default key `vm-sidebar-pinned`, which `privacy.qmd` lists.
-  - It assumes a Quarto sidebar with `style: floating`, and drives it with `.vm-sidebar-open`/`.vm-sidebar-pinned` on `<body>`. `#vm-sidebar-rail` is inserted at runtime, not server-rendered.
-  - Deliberately **no** hover-to-preview: it churns `<body>`'s class list (see the `onThemeChange` guard in mathviz's `chart-theme.js`) and makes the rail's box span the viewport, covering the content column below 768px.
+  - It assumes a Quarto sidebar with `style: floating`, and drives it with `.vm-sidebar-open`/`.vm-sidebar-pinned` on `<html>`. `#vm-sidebar-rail` is inserted at runtime, not server-rendered.
+  - Deliberately **no** hover-to-preview: every accidental open rewrites the state classes (see the `onThemeChange` guard in mathviz's `chart-theme.js`), and it needs a full-height rail box, which covers the content column below 768px.
   - `grid: margin-width` is `240px`, not Quarto's 200px: the rail sizes the TOC margin from Quarto's margin-width formula, and 240px gives a 240px TOC on TOC pages.
 - **Search**: `sidebar-search: true` adds a title search atop the sidebar. Quarto's full-text search stays in the navbar: Quarto allows one per page, and the sidebar is off-canvas.
 
@@ -220,7 +224,8 @@ Everything a second site could reuse is **mathviz**, authored in [apurvanakade/m
   - Cache busting is mathviz's job: the release's `mathviz.lua` `VERSION` names `site_libs/quarto-contrib/mathviz-<version>/`.
 - **Wiring** in `_quarto.yml`: `filters: [mathviz]`, a `mathviz:` block, and the theme paths (see "Theme").
   - The filter emits, as html dependencies and in this order: `<meta name="referrer">`, the math.js and Plotly CDN tags, `mathviz.js` (which exposes `window.VM`) and `mathviz.css`. They land in `<head>` **above** everything in `include-in-header`.
-  - Each option adds its own dependency, with its settings passed as `<meta name="mathviz:...">` tags. Their stylesheets land after Bootstrap's CSS, so they win cascade ties.
+  - Each option adds its own dependency (mathviz's `src/chrome/`, shipped in the extension's `chrome/`), with its settings passed as `<meta name="mathviz:...">` tags. Their stylesheets land after Bootstrap's CSS, so they win cascade ties.
+  - Each chrome script's pure builders are on `VM.chrome.<piece>`, tested next to it in mathviz. `chrome/site.js` holds share's helpers, such as `VM.chrome.siteRelativePath`, which strips a subpath deploy (a GitHub Pages project site).
 
   | Option | Effect here |
   |---|---|

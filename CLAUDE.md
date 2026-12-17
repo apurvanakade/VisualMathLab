@@ -233,6 +233,7 @@ Everything a second site could reuse is **mathviz**, authored in [apurvanakade/m
   | `fonts: true` | Self-hosted fonts (see "Theme"). |
   | `sidebar-rail: {default: closed}` | The rail (see "Theme"). |
   | `sidebar-search: true` | Title search atop the sidebar. Stores nothing. |
+  | `link-preview: true` | Hovering a link to another page of the site shows a card with that page's cover (`og:image`), title and opening text, fetched from the page itself on first hover. Not on navigation or a grid listing's cards; class `vm-no-preview` on a link leaves it out (the home page's "Surprise me" button has it, so the pick stays a surprise). Stores nothing. It fetches the target page from this site; for an excerpt with math on a page that has none, it also loads MathJax from the CDN `privacy.qmd` already lists. |
   | `share: {site-url: https://www.visualmathlab.com, embed-docs: embed.html}` | The Share button and, with it, embed mode (`embed: true` alone gives embed mode without the button). `site-url` repeats `website.site-url` because a Quarto filter can't see project config. |
   | `category-cloud: true` | Set per page, under `mathviz-page:` on `index.qmd` (see Conventions, "Categories"). |
   | smooth scroll | On by default; this site doesn't set `smooth-scroll: false`. Stores nothing. |

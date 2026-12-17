@@ -2,23 +2,38 @@
 # Released under Apache 2.0 license as described in the file LICENSE.
 # Authors: Apurva Nakade
 
-# Renders the site and runs every verification tier on each pull request to
-# develop, so the several-minute full-site browser crawl (`npm run verify`)
-# is a gate that runs on GitHub rather than something a contributor has to
-# run on their own machine -- CONTRIBUTING.md tells them to check just their
-# page locally (`npm run verify -- apps/<slug>/index.qmd`) and leave the
-# rest to this check. It is also the maintainer's green light on a page they
-# did not write.
+# Runs every verification tier on each pull request to develop, so the
+# full-site browser crawl (`npm run verify`) is a gate that runs on GitHub
+# rather than something a contributor has to run on their own machine --
+# CONTRIBUTING.md tells them to check just their page locally (`npm run
+# verify -- apps/<slug>/index.qmd`) and leave the rest to this check. It is
+# also the maintainer's green light on a page they did not write.
 #
-# `npm run verify` renders on its own (it spawns `quarto preview`, which on
-# an empty docs/ does the full render), so there is no separate render step;
-# `npm run verify:analytics` reuses the docs/ that leaves behind. Both exit
-# non-zero on any failure.
+# How much a run crawls:
+#   - A push to develop (every merge) and a manual run crawl the whole site.
+#   - A pull request crawls only the pages it changes, plus the listing pages
+#     (`npm run verify -- --changed`), and the whole site when it touches
+#     something every page shares or the check itself: scripts/
+#     changed-pages.mjs holds that rule.
+#   - A pull request also crawls the whole site while the installed mathviz
+#     release is one develop has not passed yet. A release reaches the site
+#     with no change here, so it is in no diff; once a develop run passes with
+#     it, that run saves a cache entry named for the version, and a pull
+#     request that finds the entry knows the pages it doesn't load were
+#     crawled with this release. (A pull request can read develop's cache
+#     entries but not another pull request's, so only a develop run saves.)
+#
+# The site is rendered once, by `quarto render`; the crawl's `quarto preview`
+# then serves docs/ without rendering again, and `npm run verify:analytics`
+# reads the same docs/. Every step exits non-zero on any failure.
 
-name: Verify pull request
+name: Verify
 
 on:
   pull_request:
+    branches:
+      - develop
+  push:
     branches:
       - develop
   workflow_dispatch:
@@ -35,8 +50,13 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
+      # Two commits deep: on a pull request HEAD is GitHub's merge of the
+      # branch into develop, and HEAD^1 is the develop commit the changed
+      # pages are measured against.
       - name: Checkout
         uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
 
       - name: Setup Quarto
         uses: quarto-dev/quarto-actions/setup@v2
@@ -56,15 +76,52 @@ jobs:
       # global copy, so a local checkout reuses its installed browsers.
       # Pinned, like Quarto above: a new Playwright ships a new Chromium, and
       # a layout check can pass on one and fail on the other. Bump it
-      # deliberately, with the local copy.
+      # deliberately, with the local copy. --only-shell: every script here
+      # launches headless, which runs the headless shell, so the full Chrome
+      # build is never downloaded.
       - name: Install Playwright and its browser
-        run: npm install -g playwright@1.64.0 && playwright install --with-deps chromium
+        run: npm install -g playwright@1.64.0 && playwright install --with-deps --only-shell chromium
 
+      # Also installs the latest mathviz release (pretest).
       - name: Structural tests
         run: npm test
 
-      - name: Render and crawl every page
+      - name: Render the site
+        run: quarto render
+
+      - name: Read the installed mathviz version
+        id: mathviz
+        run: |
+          version=$(sed -n 's/^version: *//p' _extensions/apurvanakade/mathviz/_extension.yml)
+          test -n "$version"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+      - name: Has develop passed the full crawl with this mathviz release?
+        id: crawled
+        uses: actions/cache/restore@v6
+        with:
+          path: .full-crawl-passed
+          key: full-crawl-mathviz-${{ steps.mathviz.outputs.version }}
+          lookup-only: true
+
+      - name: Crawl the changed pages
+        if: github.event_name == 'pull_request' && steps.crawled.outputs.cache-hit == 'true'
+        run: npm run verify -- --changed --base HEAD^1
+
+      - name: Crawl every page
+        if: github.event_name != 'pull_request' || steps.crawled.outputs.cache-hit != 'true'
         run: npm run verify
 
       - name: Consent flow in a real browser
         run: npm run verify:analytics
+
+      - name: Record that develop passed the full crawl with this mathviz release
+        if: github.event_name == 'push' && steps.crawled.outputs.cache-hit != 'true'
+        run: echo "${{ steps.mathviz.outputs.version }}" > .full-crawl-passed
+
+      - name: Save that record
+        if: github.event_name == 'push' && steps.crawled.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: .full-crawl-passed
+          key: full-crawl-mathviz-${{ steps.mathviz.outputs.version }}

@@ -1,0 +1,41 @@
+/*
+ * Copyright (c) 2026 Apurva Nakade. All rights reserved.
+ * Released under Apache 2.0 license as described in the file LICENSE.
+ * Authors: Apurva Nakade
+ */
+
+/* ── Prose width on one-column pages ─────────────────────────────── */
+/* The body column is 1000px (grid: body-width in _quarto.yml) so that an
+ * app with two panels side by side fits in it. Text that wide runs to
+ * about 110 characters a line, so on a one-column page the text blocks are
+ * capped at --vm-prose-width and centered in the column, and everything
+ * else (a .vm-app, a figure, a chart cell, a vm-flow diagram) keeps the
+ * full column.
+ *
+ * Not on a split page (.vm-split sizes its own text column) and not on a
+ * listing page (the homepage and the topic pages: cards fill the column,
+ * and a narrow centered intro above them would not line up with them).
+ *
+ * A text block is named by what it is, so anything not listed stays wide.
+ */
+:root {
+  --vm-prose-width: 680px;
+}
+
+body:not(:has(.vm-split)):not(:has(.quarto-listing))
+  :is(main.content, main.content section)
+  > :is(
+    #title-block-header,
+    p, ul, ol, dl, blockquote,
+    h1, h2, h3, h4, h5, h6,
+    .callout, .theorem,
+    .code-copy-outer-scaffold,
+    .vml-comments-frame
+  ) {
+  max-width: var(--vm-prose-width);
+  margin-inline: auto;
+}
+
+body:not(:has(.vm-split)):not(:has(.quarto-listing)) .vml-comments-frame {
+  display: block;
+}

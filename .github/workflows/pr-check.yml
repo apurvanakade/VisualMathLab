@@ -76,11 +76,9 @@ jobs:
       # global copy, so a local checkout reuses its installed browsers.
       # Pinned, like Quarto above: a new Playwright ships a new Chromium, and
       # a layout check can pass on one and fail on the other. Bump it
-      # deliberately, with the local copy. --only-shell: every script here
-      # launches headless, which runs the headless shell, so the full Chrome
-      # build is never downloaded.
+      # deliberately, with the local copy.
       - name: Install Playwright and its browser
-        run: npm install -g playwright@1.64.0 && playwright install --with-deps --only-shell chromium
+        run: npm install -g playwright@1.64.0 && playwright install --with-deps chromium
 
       # Also installs the latest mathviz release (pretest).
       - name: Structural tests

@@ -17,18 +17,6 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Apurva Nakade
 -->
 
-<style>
-/* The two orientation shades named in the prose, matching the hatch fills
-   makeOrientationDefs draws (the accent2 hue at a light and a dark
-   opacity). */
-.sperner-shade-light {
-  background: color-mix(in srgb, var(--vm-color-accent2) 25%, var(--vm-bg));
-}
-.sperner-shade-dark {
-  background: color-mix(in srgb, var(--vm-color-accent2) 60%, var(--vm-bg));
-}
-</style>
-
 ```{ojs}
 //| output: false
 // VM is the shared utility library, loaded on every page by the mathviz extension. This page uses VM.discreteMath.barycentricTriples, VM.discreteMath.subTriangleTriples, VM.discreteMath.spernerColor, VM.discreteMath.randomColor, VM.discreteMath.vertexColor, VM.plotting.plotOptions, VM.ui.statRow.
@@ -363,16 +351,10 @@ Because of my background in algebraic geometry, the following proof of [Sperner'
 
 ## The coloring is a simplicial map
 
-Let $\Delta$ be the triangle with vertices $v^R$, $v^G$, $v^B$, colored
+Consider a triangulation $K$ of a triangle, and let $\varphi$ be a coloring of its vertices with
 <span class="vm-swatch vm-swatch-alt">red</span>,
 <span class="vm-swatch vm-swatch-ok">green</span> and
-<span class="vm-swatch vm-swatch-fn">blue</span> and listed counterclockwise, and let $K$ be a triangulation of it. (The geometric proof calls the triangulation $\Delta$; here $\Delta$ is the triangle itself, as a simplicial complex with one 2-simplex.) Orient every triangle $\sigma$ of $K$ counterclockwise.
-
-A coloring of the vertices of $K$ is a map $c$ from the vertices of $K$ to $\{R, G, B\}$. Send each vertex to the corner of its color,
-\begin{align*}
-\varphi(v) = v^{c(v)},
-\end{align*}
-and extend linearly over every simplex. Any set of vertices of $\Delta$ spans a face of $\Delta$, so $\varphi \colon K \to \Delta$ is a simplicial map, whatever the coloring. It maps a triangle $\sigma$ onto $\Delta$ exactly when $\sigma$ is an `RGB` triangle, and collapses every other triangle onto an edge or a corner.
+<span class="vm-swatch vm-swatch-fn">blue</span>. We can think of $\varphi$ as a map from the set of vertices of $K$ to the vertices of a simplex $\Delta$ with vertices $R$, $G$, $B$.
 
 <div class="vm-app" id="coloring">
 
@@ -443,6 +425,8 @@ colorComplex = {
   return buildComplex(colorN, VM.discreteMath.spernerColor)
 }
 ```
+
+Now extend the map to the entire triangle linearly. This extends $\varphi$ to a simplicial map $\varphi \colon K \to \Delta$, as shown below. In the app, every point of $\Delta$ has its own color, a blend of the three corner colors, and every point of $K$ is painted with the color of the point $\varphi$ sends it to.
 
 <div class="vm-app" id="map">
 
@@ -592,55 +576,61 @@ mapDraw = {
 }
 ```
 
-Paint $\Delta$ by blending its three corner colors, and paint every point of $K$ with the color of the point $\varphi$ sends it to. An `RGB` triangle then shows all of $\Delta$, mirrored when $\varphi$ turns it over; a triangle with two colors shows one edge of $\Delta$, and a triangle with one color a single corner.
+## Connection to the combinatorial proof
 
-Drag the point $p$ in $\Delta$: the marks in $K$ are the points that $\varphi$ sends to $p$. While $p$ is inside $\Delta$ there is one in each `RGB` triangle, a ring where $\varphi$ keeps the orientation and a filled dot where it reverses it. When $p$ is on an edge they join into paths.
+In the app above, drag the point $p$ to see its inverse image: the points of $K$ that $\varphi$ sends to $p$. When $p$ is inside $\Delta$, this is one point in each `RGB` triangle: a ring where $\varphi$ keeps the triangle's orientation, and a filled dot where $\varphi$ flips the triangle over. What do you see when $p$ is a point on the $RG$ edge?
 
-With $p$ on the edge from $R$ to $G$, these are the paths of the [combinatorial proof](../sperners-lemma-combinatorial-proof/index.qmd). The points sent to $p$ lie only in triangles that have both an `R` and a `G` vertex, and they meet the edges of $K$ only on `RG` edges: the doors. In an `RRG` or `RGG` triangle they form a segment from one door to the other, the walk through a room with two doors. In an `RGB` triangle there is a single point, on the triangle's one door, and a path stops there. A path can also stop where it reaches a door on the boundary of $K$. The combinatorial proof crosses each door at its midpoint, which is where $p$ starts; moving $p$ along the edge slides the crossings along the doors and changes nothing else.
+The inverse image is a set of paths. A path crosses only the edges of $K$ with one red and one green end, which are the doors of the [combinatorial proof](../sperners-lemma-combinatorial-proof/index.qmd), and it passes through the `RRG` and `RGG` triangles, which are the rooms with two doors. A path can end in only two ways: at a door on the boundary of $K$, or at an `RGB` triangle, which is a room with one door. So the paths are the walks of the combinatorial proof.
 
-Every path has two ends, so the number of ends is even. The ends are the `RGB` triangles and the boundary doors, so these two have the same parity, and under Sperner's condition the boundary doors all lie on the bottom side and are odd in number. That is the whole combinatorial proof, read off the points over a single $p$. The rest of this page gets the same count with signs from points $p$ inside $\Delta$.
+Every path has two ends, so the number of boundary doors plus the number of `RGB` triangles is even. Under Sperner's condition the number of boundary doors is odd, so the number of `RGB` triangles is odd too.
 
-On chains,
+## The degree of $\varphi$
+
+Every edge of $K$ goes to an edge or a corner of $\Delta$, so $\varphi$ maps $\partial K$ into $\partial \Delta$, whatever the coloring. So $\varphi$ is a map of pairs and induces
 \begin{align*}
-\varphi_\#(\sigma) =
-\begin{cases}
-+\Delta & \text{if } \sigma \text{ is } \texttt{RGB} \text{ and } \varphi \text{ preserves its orientation,} \\
--\Delta & \text{if } \sigma \text{ is } \texttt{RGB} \text{ and } \varphi \text{ reverses its orientation,} \\
-0 & \text{otherwise.}
-\end{cases}
+\varphi_* \colon H_2(K, \partial K) \to H_2(\Delta, \partial \Delta).
 \end{align*}
-In the later apps the first kind is <span class="vm-swatch sperner-shade-light">light, ⟋-hatched</span> and the second <span class="vm-swatch sperner-shade-dark">dark, ⟍-hatched</span>, as in the geometric proof.
-
-Every edge of $K$ goes to an edge or a corner of $\Delta$, so $\varphi(\partial K) \subseteq \partial \Delta$: the map $\varphi$ is a map of pairs $(K, \partial K) \to (\Delta, \partial \Delta)$ for *every* coloring. Sperner's condition says more: $\varphi$ maps each side of the big triangle into itself.
-
-## The boundary map
-
-The boundary $\partial K$ is a circle cut into edges, and $\varphi$ maps it to the circle $\partial \Delta$. Under Sperner's condition the bottom side of $K$ carries only `R` and `G`, starting at `R` and ending at `G`, so $\varphi$ takes it from $v^R$ to $v^G$ along one edge of $\Delta$; however often it turns back on the way, it covers that edge once in all. The same holds on the other two sides.
-
-::: {#boundary-degree .callout-note title="Lemma: the boundary map has degree 1"}
-If the coloring satisfies Sperner's condition, then $\varphi|_{\partial K} \colon \partial K \to \partial \Delta$ has degree $1$:
+The quotients $K / \partial K$ and $\Delta / \partial \Delta$ are both homeomorphic to the sphere $S^2$, and the relative homology of a pair is the homology of its quotient, so
 \begin{align*}
-\varphi_*[\partial K] = [\partial \Delta] \quad \text{in } H_1(\partial \Delta) \cong \mathbb{Z}.
+H_2(K, \partial K) \cong H_2(K / \partial K) \cong H_2(S^2) \cong \mathbb{Z},
+\end{align*}
+and likewise $H_2(\Delta, \partial \Delta) \cong \mathbb{Z}$.
+
+We can write down generators. Orient every triangle $\sigma$ of $K$ counterclockwise, and let
+\begin{align*}
+[K] = \sum_\sigma \sigma
+\end{align*}
+be the sum of all of them. The interior edges cancel in its boundary, so $[K]$ is a generator of $H_2(K, \partial K)$. In the same way $H_2(\Delta, \partial \Delta)$ is generated by $[\Delta]$, the triangle $\Delta$ itself, oriented counterclockwise.
+
+A homomorphism $\mathbb{Z} \to \mathbb{Z}$ is multiplication by an integer, so there is an integer $d$ with
+\begin{align*}
+\varphi_*[K] = d \cdot [\Delta].
+\end{align*}
+This $d$ is the degree of $\varphi$.
+
+To find $d$, compute $\varphi_*[K]$ one triangle at a time. A triangle $\sigma$ of $K$ is of one of three kinds.
+
+- Its vertices, read counterclockwise, are colored $R$, $G$, $B$ in this cyclic order. Then $\varphi$ maps $\sigma$ onto $\Delta$ and keeps its orientation: $\varphi_\#(\sigma) = \Delta$. Call $\sigma$ a positive `RGB` triangle.
+- Its vertices, read counterclockwise, are colored $R$, $B$, $G$ in this cyclic order. Then $\varphi$ maps $\sigma$ onto $\Delta$ and flips it over: $\varphi_\#(\sigma) = -\Delta$. Call $\sigma$ a negative `RGB` triangle.
+- Two of its vertices have the same color. Then $\varphi$ collapses $\sigma$ onto an edge or a corner of $\Delta$: $\varphi_\#(\sigma) = 0$.
+
+Adding up over all the triangles of $K$,
+\begin{align*}
+\varphi_*[K] = \sum_\sigma \varphi_\#(\sigma) = \big( \#\{\text{positive } \texttt{RGB} \text{ triangles}\} - \#\{\text{negative } \texttt{RGB} \text{ triangles}\} \big) \cdot [\Delta].
+\end{align*}
+
+::: {#degree-theorem .callout-note title="Theorem: the degree counts rainbow triangles"}
+For every coloring of the vertices of $K$,
+\begin{align*}
+d = \#\{\text{positive } \texttt{RGB} \text{ triangles}\} - \#\{\text{negative } \texttt{RGB} \text{ triangles}\}.
 \end{align*}
 :::
 
-In chains: the bottom side of $K$ is a 1-chain $s$ with $\partial s = v^G - v^R$, and $\varphi_\#(s)$ is a multiple $n \cdot [v^R, v^G]$ of the one edge it lies in. Since $\varphi_\#$ commutes with $\partial$ and fixes the corners, $n (v^G - v^R) = v^G - v^R$, so $n = 1$. The fundamental cycle of $\partial K$ is the sum of the three sides, and its image is $[v^R, v^G] + [v^G, v^B] + [v^B, v^R]$.
+In particular, if $d \neq 0$ then $K$ has an `RGB` triangle, and if $d$ is odd then the number of `RGB` triangles is odd. None of this used Sperner's condition. What is left is to find $d$, and there are two ways to do it.
 
-In the app, put $p$ on an edge of $\Delta$: the paths over $p$ end at the points of $\partial K$ that $\varphi$ sends to $p$, and the lemma says that, counted with the direction $\varphi$ crosses $p$ there, there is one of them. Without Sperner's condition $\varphi|_{\partial K}$ is still a map of circles, but its degree can be any integer.
+## First proof: induction on the dimension
 
-## There is a rainbow triangle
-
-Suppose no triangle of $K$ is `RGB`. Then $\varphi$ collapses every triangle into $\partial \Delta$, so $\varphi$ is a map $K \to \partial \Delta$, and $\varphi|_{\partial K}$ factors through the inclusion $i \colon \partial K \to K$:
-\begin{align*}
-H_1(\partial K) \xrightarrow{\ i_*\ } H_1(K) \xrightarrow{\ \varphi_*\ } H_1(\partial \Delta).
-\end{align*}
-The middle group is $0$, because $K$ is a disc. So $\varphi|_{\partial K}$ has degree $0$, which contradicts the [lemma](#boundary-degree).
-
-This is the proof that a disc does not retract onto its boundary, with $\varphi$ in place of the retraction: under Sperner's condition $\varphi|_{\partial K}$ is homotopic to the identity of the circle, and a map of the circle that extends over the disc has degree $0$.
-
-## Counting rainbow triangles
-
-The same idea counts the rainbow triangles. The map of pairs $\varphi \colon (K, \partial K) \to (\Delta, \partial \Delta)$ induces a map between the long exact sequences of the two pairs, of which we need one square:
+The connecting homomorphism $\partial \colon H_2(K, \partial K) \to H_1(\partial K)$ is natural, so the square
 \begin{align*}
 \begin{array}{ccc}
 H_2(K, \partial K) & \xrightarrow{\ \ \partial\ \ } & H_1(\partial K) \\
@@ -648,39 +638,157 @@ H_2(K, \partial K) & \xrightarrow{\ \ \partial\ \ } & H_1(\partial K) \\
 H_2(\Delta, \partial \Delta) & \xrightarrow{\ \ \partial\ \ } & H_1(\partial \Delta)
 \end{array}
 \end{align*}
-Both rows are isomorphisms $\mathbb{Z} \to \mathbb{Z}$: in the sequence of $(K, \partial K)$ the neighbors of this arrow are $H_2(K) = 0$ and $H_1(K) = 0$, and likewise for $\Delta$. The group $H_2(K, \partial K)$ is generated by the sum of all the triangles, $[K] = \sum_\sigma \sigma$, and $\partial [K] = [\partial K]$, since every interior edge appears in two triangles with opposite orientations. Likewise $H_2(\Delta, \partial \Delta)$ is generated by $[\Delta]$, with $\partial[\Delta] = [\partial \Delta]$.
-
-Down the left side, by the formula for $\varphi_\#(\sigma)$,
+commutes. Both rows are isomorphisms, because $K$ and $\Delta$ are contractible. They send $[K]$ to $[\partial K]$, the sum of the boundary edges of $K$ read counterclockwise, and $[\Delta]$ to $[\partial \Delta] = [R, G] + [G, B] + [B, R]$. So
 \begin{align*}
-\varphi_*[K] = \sum_\sigma \varphi_\#(\sigma) = \big( \#\{\text{counterclockwise } \texttt{RGB}\} - \#\{\text{clockwise } \texttt{RGB}\} \big) \cdot [\Delta].
+\varphi_*[\partial K] = d \cdot [\partial \Delta].
 \end{align*}
-Down the right side is the degree of the boundary map. The square commutes:
+The degree of $\varphi$ is the degree of its restriction to the boundary, a map of circles $\partial K \to \partial \Delta$.
 
-::: {#degree-theorem .callout-note title="Theorem: rainbow triangles count the boundary degree"}
+This is the same problem one dimension down, and we compute it the same way. The circle $\partial \Delta$ has no $2$-chains, so the equation holds for the cycles themselves:
+\begin{align*}
+\varphi_\#[\partial K] = d \cdot [R, G] + d \cdot [G, B] + d \cdot [B, R].
+\end{align*}
+So $d$ is the coefficient of any one edge of $\Delta$ on the left side. Take the edge $[R, G]$; the other two would do as well. A boundary edge of $K$ whose ends, read counterclockwise, are colored $R$ then $G$ contributes $[R, G]$, one colored $G$ then $R$ contributes $-[R, G]$, and no other edge contributes to this coefficient. So:
+
+::: {#boundary-theorem .callout-note title="Theorem: the degree counts boundary edges"}
 For every coloring of the vertices of $K$,
 \begin{align*}
-\#\{\text{counterclockwise } \texttt{RGB} \text{ triangles}\} - \#\{\text{clockwise } \texttt{RGB} \text{ triangles}\} = \deg \varphi|_{\partial K}.
+d = \#\{\text{boundary edges } R \to G\} - \#\{\text{boundary edges } G \to R\}.
 \end{align*}
 :::
 
-With the [lemma](#boundary-degree) this is the strong form of Sperner's lemma from the geometric proof:
+Under Sperner's condition this difference is $1$, which is Sperner's lemma in dimension $1$.
+
+::: {.callout-tip title="Exercise"}
+Show that in a row of vertices colored $R$ or $G$, starting with $R$ and ending with $G$,
+\begin{align*}
+\#\{\text{edges } R \to G\} - \#\{\text{edges } G \to R\} = 1.
+\end{align*}
+Use the argument of this section one dimension down.
+:::
+
+<div class="vm-app" id="side">
+
+<div class="ojs-chart-block ojs-svg-block">
+
+<div class="ojs-chart-controls ojs-row">
+
+```{ojs}
+viewof sideN = {
+  const slider = Inputs.range([1, 25], {step: 1, value: 5, label: "Number of subdivisions"})
+  slider.classList.add("ojs-fill")
+  return slider
+}
+```
+
+```{ojs}
+// Referenced (but otherwise unused) inside sideColors so that clicking the
+// button re-randomizes the interior colors without moving the slider.
+viewof sideRegenerate = {
+  const button = Inputs.button("Regenerate colors", {value: 0, reduce: v => v + 1})
+  button.classList.add("ojs-auto")
+  return button
+}
+```
+
+</div>
+
+```{ojs}
+Plot.plot(VM.plotting.plotOptions({
+  width: 600,
+  height: 60,
+  margin: 20,
+  grid: false,
+  x: {domain: [0, sideN], axis: null},
+  y: {domain: [0, 1], axis: null},
+  marks: [
+    // RG edges dashed in ink, as on the combinatorial proof's page; every
+    // other edge a thin muted line.
+    Plot.link(sideEdges.segments, {
+      filter: d => d.sign === 0,
+      x1: "x1", y1: 0.5, x2: "x2", y2: 0.5,
+      stroke: chartColors.muted, strokeWidth: 1
+    }),
+    Plot.link(sideEdges.segments, {
+      filter: d => d.sign !== 0,
+      x1: "x1", y1: 0.5, x2: "x2", y2: 0.5,
+      stroke: chartColors.ink, strokeWidth: 4, strokeDasharray: "8,4"
+    }),
+    Plot.dot(sideEdges.points, {x: "x", y: 0.5, fill: d => VM.discreteMath.vertexColor(d.color), r: 6})
+  ]
+}))
+```
+
+```{ojs}
+VM.ui.statRow([
+  {label: "Edges R → G", value: sideEdges.forward},
+  {label: "Edges G → R", value: sideEdges.backward},
+  {label: "Difference", value: sideEdges.forward - sideEdges.backward}
+])
+```
+
+</div>
+
+</div>
+
+```{ojs}
+//| output: false
+// The side of K from the R corner to the G corner: red, then random red or
+// green, then green.
+sideColors = {
+  sideRegenerate;
+  const colors = []
+  for (let i = 0; i <= sideN; i++) {
+    colors.push(i === 0 ? "red" : i === sideN ? "green" : Math.random() < 0.5 ? "red" : "green")
+  }
+  return colors
+}
+
+// Each edge with its sign: +1 for R then G, -1 for G then R, 0 otherwise.
+sideEdges = {
+  const points = sideColors.map((color, x) => ({x, color}))
+  const segments = []
+  let forward = 0, backward = 0
+  for (let i = 0; i < sideN; i++) {
+    const sign = sideColors[i] === sideColors[i + 1] ? 0 : sideColors[i] === "red" ? 1 : -1
+    if (sign === 1) forward++
+    if (sign === -1) backward++
+    segments.push({x1: i, x2: i + 1, sign})
+  }
+  return {points, segments, forward, backward}
+}
+```
+
+By the exercise, $d = 1$ under Sperner's condition. With the [first theorem](#degree-theorem), this is the strong form of Sperner's lemma from the geometric proof:
 
 ::: {#sperner-strong .callout-note title="Corollary: Sperner's lemma, strong form"}
 If the coloring satisfies Sperner's condition, then
 \begin{align*}
-\#\{\text{counterclockwise } \texttt{RGB} \text{ triangles}\} = \#\{\text{clockwise } \texttt{RGB} \text{ triangles}\} + 1.
+\#\{\text{positive } \texttt{RGB} \text{ triangles}\} = \#\{\text{negative } \texttt{RGB} \text{ triangles}\} + 1.
 \end{align*}
 :::
 
-## The geometric proof is a homotopy
+The proof is an induction on the dimension. For a triangulation $K$ of an $n$-simplex $\Delta^n$ with a Sperner coloring, $\varphi$ is a map of pairs $(K, \partial K) \to (\Delta^n, \partial \Delta^n)$, and its degree is the number of positive rainbow simplices minus the number of negative ones. The connecting homomorphism identifies this degree with the degree of $\varphi$ on the boundary sphere, and comparing the coefficients of one facet of $\Delta^n$ identifies that with the degree of $\varphi$ on one facet of $K$, which is a Sperner coloring in dimension $n - 1$. The induction starts with a single point.
 
-The geometric proof moves each vertex in a straight line, $v_t = (1 - t) \cdot v + t \cdot v^{c(v)}$. Extended linearly over every triangle of $K$, this is a homotopy
+The two theorems together hold for every coloring:
 \begin{align*}
-\varphi_t \colon \Delta \to \Delta, \qquad \varphi_0 = \mathrm{id}, \qquad \varphi_1 = \varphi.
+\#\{\text{positive } \texttt{RGB}\} - \#\{\text{negative } \texttt{RGB}\} = \#\{\text{boundary edges } R \to G\} - \#\{\text{boundary edges } G \to R\}.
 \end{align*}
-Under Sperner's condition every vertex on a side of $\Delta$ moves along that side, so $\varphi_t(\partial \Delta) \subseteq \partial \Delta$ for all $t$: it is a homotopy of maps of pairs $(\Delta, \partial \Delta) \to (\Delta, \partial \Delta)$. Homotopic maps induce the same map on homology, so $\varphi$ acts on $H_2(\Delta, \partial \Delta) \cong \mathbb{Z}$ as the identity does, and $\deg \varphi = 1$.
+This is the path count of the [combinatorial proof](#connection-to-the-combinatorial-proof) with signs: mod $2$ it says that the number of `RGB` triangles has the parity of the number of boundary doors. It also answers the question at the end of the [geometric proof](../sperners-lemma-geometric-proof/index.qmd). If the number of boundary `RG` edges is odd, then $d$ is odd, and so is the number of `RGB` triangles; Sperner's condition is not needed.
 
-The signed area $|\Delta_t|$ of the geometric proof is this degree. A map of pairs $(\Delta, \partial \Delta) \to (\Delta, \partial \Delta)$ covers every interior point of $\Delta$ the same number of times, counted with sign, namely its degree; so the signed areas of the triangles $\varphi_t(\sigma)$ add up to $\deg \varphi_t$ times the area of $\Delta$. Homotopy invariance does the work that "a quadratic which is constant on an interval is constant" does there.
+## Second proof: a homotopy
+
+Assume Sperner's condition again. As a space $K$ is the triangle $\Delta$, and $[K] = [\Delta]$ in $H_2(\Delta, \partial \Delta)$, so $\varphi$ is a map of pairs from $(\Delta, \partial \Delta)$ to itself and $d$ is its degree in the usual sense. Join $\varphi$ to the identity by straight lines:
+\begin{align*}
+\varphi_t(x) = (1 - t) \cdot x + t \cdot \varphi(x), \qquad \varphi_0 = \mathrm{id}, \qquad \varphi_1 = \varphi.
+\end{align*}
+Sperner's condition says that $\varphi$ maps each side of $\Delta$ into itself, so $\varphi_t$ does too, and $\varphi_t(\partial \Delta) \subseteq \partial \Delta$ for all $t$. This is a homotopy of maps of pairs from the identity to $\varphi$. So $\varphi_*$ is the identity and $d = 1$.
+
+This is the [geometric proof](../sperners-lemma-geometric-proof/index.qmd). That proof moves each vertex in a straight line to the corner of its color, $v_t = (1 - t) \cdot v + t \cdot \varphi(v)$, and moves each triangle with its vertices; this is $\varphi_t$. It then follows the signed area $|\Delta_t|$, the sum of the signed areas of the triangles $\varphi_t(\sigma)$. A map of pairs $(\Delta, \partial \Delta) \to (\Delta, \partial \Delta)$ covers every interior point of $\Delta$ the same number of times, counted with sign, and that number is its degree. So
+\begin{align*}
+|\Delta_t| = \deg(\varphi_t) \cdot |\Delta|.
+\end{align*}
+The geometric proof shows that $|\Delta_t|$ does not change with $t$ by computing it: it is a quadratic polynomial in $t$ that is constant on an interval. Here homotopy invariance says the same. At $t = 0$ the signed area is $|\Delta|$. At $t = 1$ every triangle is $\Delta$, $-\Delta$ or collapsed, and the signed area is the number of positive `RGB` triangles minus the number of negative ones, times $|\Delta|$.
 
 Without Sperner's condition the image of the boundary, drawn in bold, leaves $\partial \Delta$ for $0 < t < 1$. Then $\varphi_t$ is not a map of pairs, different points of $\Delta$ are covered different numbers of times, and the signed area changes with $t$.
 
@@ -784,14 +892,6 @@ function signedArea(complex, t) {
   return twice / (Math.sqrt(3) / 2)
 }
 ```
-
-## A weaker hypothesis
-
-The geometric proof ends with a question: the [combinatorial proof](../sperners-lemma-combinatorial-proof/index.qmd) needs only that the number of `RG` edges on the boundary is odd, so does this kind of proof work under that hypothesis too? The [theorem](#degree-theorem) holds for every coloring, and the degree of $\varphi|_{\partial K}$ is the coefficient of the edge $[v^R, v^G]$ in $\varphi_\#$ of the boundary cycle:
-\begin{align*}
-\deg \varphi|_{\partial K} = \#\{\text{boundary edges } R \to G\} - \#\{\text{boundary edges } G \to R\},
-\end{align*}
-each boundary edge read in the counterclockwise direction around $\partial K$. This has the parity of the number of boundary `RG` edges. If that number is odd, the degree is odd, so it is not $0$, and the number of `RGB` triangles is odd as well. With coefficients in $\mathbb{Z}/2$ the orientations drop out and the square becomes the door-counting of the combinatorial proof.
 
 ## References
 

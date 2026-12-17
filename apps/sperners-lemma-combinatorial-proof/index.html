@@ -147,10 +147,11 @@ Authors: Apurva Nakade
 
 <!--
 This site's own chrome, in _chrome/: the split layout (a page wrapped in
-::: {.vm-split} shows its .vm-app as a fixed pane beside the text) and the
-one-time "bigger screen" notice on a phone.
-They came from mathviz, which dropped them since no other site used them
-(in v0.10.0). The files are mathviz's last
+::: {.vm-split} shows its .vm-app as a fixed pane beside the text), the
+one-time "bigger screen" notice on a phone, and the prose width on a
+one-column page (prose.css, this site's own).
+The first two came from mathviz, which dropped them since no other site used
+them (in v0.10.0). The files are mathviz's last
 copies, changed only in their header comments (split.css adds the .vm-split
 rules from mathviz's embed.css), so the meta names keep mathviz's spelling.
 The content of each meta is the localStorage key that piece stores under;
@@ -165,6 +166,7 @@ dependency, so these rules follow mathviz's and Bootstrap's as before.
 <meta name="mathviz:mobile-warning-key" content="vml-mobile-warning-dismissed">
 <link rel="stylesheet" href="../../_chrome/split.css">
 <link rel="stylesheet" href="../../_chrome/mobile-warning.css">
+<link rel="stylesheet" href="../../_chrome/prose.css">
 <script src="../../_chrome/split.js"></script>
 <script src="../../_chrome/mobile-warning.js"></script>
 <script type="module" src="../../site_libs/quarto-ojs/quarto-ojs-runtime.js"></script>
@@ -488,6 +490,12 @@ window.Quarto = {
  <span class="menu-text">Sperner’s Lemma - Geometric Proof</span></a>
   </div>
 </li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../apps/sperners-lemma-homological-proof/index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Sperner’s Lemma - Homological Proof</span></a>
+  </div>
+</li>
       </ul>
   </li>
         <li class="sidebar-item sidebar-item-section">
@@ -669,7 +677,9 @@ window.Quarto = {
     <h2 id="toc-title">On this page</h2>
    
   <ul>
-  <li><a href="#following-the-doors" id="toc-following-the-doors" class="nav-link active" data-scroll-target="#following-the-doors">Following the Doors</a></li>
+  <li><a href="#rooms-and-doors" id="toc-rooms-and-doors" class="nav-link active" data-scroll-target="#rooms-and-doors">Rooms and doors</a></li>
+  <li><a href="#following-the-doors" id="toc-following-the-doors" class="nav-link" data-scroll-target="#following-the-doors">Following the doors</a></li>
+  <li><a href="#counting-the-doors-on-the-boundary" id="toc-counting-the-doors-on-the-boundary" class="nav-link" data-scroll-target="#counting-the-doors-on-the-boundary">Counting the doors on the boundary</a></li>
   <li><a href="#questions" id="toc-questions" class="nav-link" data-scroll-target="#questions">Questions</a></li>
   </ul>
 </nav>
@@ -724,7 +734,7 @@ Copyright (c) 2025 Apurva Nakade. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Apurva Nakade
 -->
-<p>This picture is a combinatorial proof of <a href="../../apps/sperners-lemma-statement/index.html">Sperner’s Lemma</a>.</p>
+<p>This picture is a combinatorial proof of <a href="../../apps/sperners-lemma-statement/index.html">Sperner’s lemma</a>.</p>
 <div class="cell hidden">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code hidden" id="cb1" data-startfrom="24" data-source-offset="0"><pre class="sourceCode js code-with-copy"><code class="sourceCode javascript" style="counter-reset: source-line 23;"><span id="cb1-24"><a href="#cb1-24" aria-hidden="true" tabindex="-1"></a><span class="co">// VM is the shared utility library, loaded on every page by the mathviz extension. This page uses VM.discreteMath.barycentricTriples, VM.discreteMath.subTriangleTriples, VM.discreteMath.spernerColor, VM.discreteMath.triangulationEdges, VM.discreteMath.triangleFillColor, VM.discreteMath.vertexColor.</span></span>
 <span id="cb1-25"><a href="#cb1-25" aria-hidden="true" tabindex="-1"></a>VM <span class="op">=</span> <span class="bu">window</span><span class="op">.</span><span class="at">VM</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
@@ -1208,13 +1218,14 @@ Authors: Apurva Nakade
 </div>
 </div>
 </div>
-<p>Imagine each small triangle as a <strong>room with three walls</strong>. Treat each <code>RG</code> edge as a <strong>door</strong>. Here’s what we observe:</p>
-<ol type="1">
-<li><span class="vm-swatch vm-swatch-accent2"><strong>RGB</strong></span> triangles have <strong>exactly one</strong> door.</li>
-<li><span class="vm-swatch vm-swatch-warn"><strong>RRG</strong></span> and <span class="vm-swatch vm-swatch-warn"><strong>RGG</strong></span> triangles have <strong>two</strong> doors.</li>
-<li>All other triangles have <strong>no</strong> doors.</li>
-</ol>
-<p>(In the plot above, <code>RRG</code>/<code>RGG</code> triangles are shaded a much fainter amber than in the diagram below, so the rainbow triangles stay the visual focus; every other non-rainbow triangle is left unfilled. Doors are dashed, as in the diagram below; every other edge is a plain gray line.)</p>
+<section id="rooms-and-doors" class="level2">
+<h2 class="anchored" data-anchor-id="rooms-and-doors">Rooms and doors</h2>
+<p>Think of each small triangle as a room, and of each <code>RG</code> edge as a door. Then</p>
+<ul>
+<li>an <span class="vm-swatch vm-swatch-accent2"><code>RGB</code></span> triangle has one door,</li>
+<li>an <span class="vm-swatch vm-swatch-warn"><code>RRG</code></span> or <span class="vm-swatch vm-swatch-warn"><code>RGG</code></span> triangle has two doors,</li>
+<li>every other triangle has no doors.</li>
+</ul>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code hidden" id="cb13" data-startfrom="387" data-source-offset="0"><pre class="sourceCode js code-with-copy"><code class="sourceCode javascript" style="counter-reset: source-line 386;"><span id="cb13-387"><a href="#cb13-387" aria-hidden="true" tabindex="-1"></a><span class="co">// The three room types, each drawn with its vertex colors; the fill is</span></span>
 <span id="cb13-388"><a href="#cb13-388" aria-hidden="true" tabindex="-1"></a><span class="co">// resolved from the palette when the marks are built, not stored here.</span></span>
@@ -1338,82 +1349,20 @@ Authors: Apurva Nakade
 </div>
 </div>
 </div>
-<p>In other words, we can identify <span class="vm-swatch vm-swatch-accent2"><strong>RGB</strong></span> triangles as the rooms with an <strong>odd</strong> number of doors. Sperner’s Lemma, then, can be restated in a more visual way: <strong>If Sperner’s condition holds, there is at least one room with an odd number of doors.</strong> We’ll prove a related version of this statement.</p>
+<p>So the <span class="vm-swatch vm-swatch-accent2"><code>RGB</code></span> triangles are the rooms with an odd number of doors. In the picture at the top the doors are dashed, the rooms with one door are shaded, and the rooms with two doors are shaded faintly.</p>
+</section>
 <section id="following-the-doors" class="level2">
-<h2 class="anchored" data-anchor-id="following-the-doors">Following the Doors</h2>
-<p>Picture all the possible paths that can be formed by stepping through these <code>RG</code> doors — the thick solid lines in the first diagram represent all of these paths, crossing the dashed doors.</p>
-<ul>
-<li>The <span class="vm-swatch vm-swatch-warn">amber</span> triangles have paths that <strong>enter through one door and exit through another</strong> — like hallways.</li>
-<li>The <span class="vm-swatch vm-swatch-accent2"><strong>RGB</strong></span> triangles have <strong>only one door</strong>, so they are endpoints — there’s no way to pass through.</li>
-</ul>
-<p>Using simple logic, we can deduce the following:</p>
-<ol type="1">
-<li>No two paths intersect.</li>
-<li>Some paths form <strong>closed loops</strong>.</li>
-<li>Paths that do not form loops must have <strong>two endpoints</strong>, so the <strong>total number of endpoints is even</strong>.</li>
-<li>The <strong>only possible endpoints</strong> are:
-<ol type="a">
-<li>An <code>RG</code> door on the outer boundary of the big triangle</li>
-<li>An <span class="vm-swatch vm-swatch-accent2"><strong>RGB</strong></span> triangle.</li>
-</ol></li>
-</ol>
-<p>Putting this all together gives us a key result:</p>
-<div id="even-theorem" class="callout callout-style-default callout-note callout-titled">
-<div class="callout-header d-flex align-content-center">
-<div class="callout-icon-container">
-<i class="callout-icon"></i>
+<h2 class="anchored" data-anchor-id="following-the-doors">Following the doors</h2>
+<p>Walk through the doors. The thick lines in the picture at the top are all the walks you can take.</p>
+<p>In a room with two doors, a walk comes in through one door and leaves through the other. In a room with one door, a walk stops. So the walks are paths that never cross and never branch, and each path is either a closed loop or has two ends. An end is one of two things: an <span class="vm-swatch vm-swatch-accent2"><code>RGB</code></span> triangle, or a door on the boundary of the big triangle.</p>
+<p>Every path has two ends or none, so the number of ends is even.</p>
+<div id="thm-even" class="theorem">
+<p><span class="theorem-title"><strong>Theorem 1 (RGB triangles and boundary doors)</strong></span> For every coloring, the number of <code>RGB</code> triangles plus the number of <code>RG</code> edges on the boundary is even. So the number of <code>RGB</code> triangles is odd exactly when the number of <code>RG</code> edges on the boundary is odd.</p>
 </div>
-<div class="callout-title-container flex-fill">
-<span class="screen-reader-only">Note</span>Theorem: Doors plus RGB triangles is even
-</div>
-</div>
-<div class="callout-body-container callout-body">
-<p>The sum of the number of <code>RG</code> boundary edges, and the number of <span class="vm-swatch vm-swatch-accent2"><strong>RGB</strong></span> triangles must be <strong>even</strong>.</p>
-</div>
-</div>
-<p>From this, we immediately get:</p>
-<div id="same-parity-theorem" class="callout callout-style-default callout-note callout-titled">
-<div class="callout-header d-flex align-content-center">
-<div class="callout-icon-container">
-<i class="callout-icon"></i>
-</div>
-<div class="callout-title-container flex-fill">
-<span class="screen-reader-only">Note</span>Theorem: RGB triangles share parity with the boundary
-</div>
-</div>
-<div class="callout-body-container callout-body">
-<p>The number of <span class="vm-swatch vm-swatch-accent2"><strong>RGB</strong></span> triangles is <strong>odd</strong> if and only if the number of <code>RG</code> edges on the boundary is <strong>odd</strong>.</p>
-</div>
-</div>
-<p>So to conclude the proof, all that remains is to show:</p>
-<div id="boundary-odd-conjecture" class="callout callout-style-default callout-note callout-titled">
-<div class="callout-header d-flex align-content-center">
-<div class="callout-icon-container">
-<i class="callout-icon"></i>
-</div>
-<div class="callout-title-container flex-fill">
-<span class="screen-reader-only">Note</span>Conjecture: Odd number of RG boundary edges
-</div>
-</div>
-<div class="callout-body-container callout-body">
-<p>The number of <code>RG</code> boundary edges is odd.</p>
-</div>
-</div>
-<p><strong>Sperner’s condition</strong> implies that the only <code>RG</code> boundary edges must appear on the bottom edge (the edge running from the red vertex to the green vertex — the blue vertex can’t be an endpoint of an <code>RG</code> edge), which reduces the problem to the following.</p>
-<div id="bottom-conjecture" class="callout callout-style-default callout-note callout-titled">
-<div class="callout-header d-flex align-content-center">
-<div class="callout-icon-container">
-<i class="callout-icon"></i>
-</div>
-<div class="callout-title-container flex-fill">
-<span class="screen-reader-only">Note</span>Conjecture: Odd number of RG edges on the bottom
-</div>
-</div>
-<div class="callout-body-container callout-body">
-<p>The number of <code>RG</code> boundary edges on the bottom edge is odd.</p>
-</div>
-</div>
-<p>This has a short, elegant proof — but it’s also easy to <em>think</em> you’ve proven it when you haven’t, so rather than writing it out, here it is as a genuine exercise. Try each step before opening the next.</p>
+</section>
+<section id="counting-the-doors-on-the-boundary" class="level2">
+<h2 class="anchored" data-anchor-id="counting-the-doors-on-the-boundary">Counting the doors on the boundary</h2>
+<p>So far the coloring was arbitrary. Sperner’s condition says that a vertex on a side of the big triangle has the color of one of the two ends of that side. So the left side has no green vertex and the right side has no red vertex, and every <code>RG</code> edge on the boundary is on the bottom side. The bottom side is a row of red and green points that starts with red and ends with green.</p>
 <div class="callout callout-style-default callout-tip callout-titled">
 <div class="callout-header d-flex align-content-center">
 <div class="callout-icon-container">
@@ -1424,24 +1373,23 @@ Authors: Apurva Nakade
 </div>
 </div>
 <div class="callout-body-container callout-body">
-<p>Prove the <a href="#bottom-conjecture">conjecture above</a>: the bottom edge is a sequence of points colored red or green, starting red and ending green (by Sperner’s condition, no blue is possible there). Call the sequence of colors <span class="math inline">\(x_0, x_1, \dots, x_M\)</span>, read left to right.</p>
+<p>Show that a row of red and green points that starts with red and ends with green has an odd number of <code>RG</code> edges. Call the colors <span class="math inline">\(x_0, x_1, \dots, x_M\)</span>, read left to right.</p>
 <ol type="1">
-<li>Encode each color as a number: <span class="math inline">\(x_i = 0\)</span> if the <span class="math inline">\(i\)</span>-th point is red, <span class="math inline">\(x_i = 1\)</span> if it’s green. What are <span class="math inline">\(x_0\)</span> and <span class="math inline">\(x_M\)</span>?</li>
-<li>An <code>RG</code> edge is an index <span class="math inline">\(i\)</span> with <span class="math inline">\(x_i \neq x_{i+1}\)</span>. Write the total number of <code>RG</code> edges as a sum involving the <span class="math inline">\(x_i\)</span> — without an absolute value or a case split. (Consider working modulo 2.)</li>
-<li>Combine steps 1 and 2 to conclude the number of <code>RG</code> edges is odd.</li>
+<li>Write <span class="math inline">\(x_i = 0\)</span> if the <span class="math inline">\(i\)</span>-th point is red and <span class="math inline">\(x_i = 1\)</span> if it is green. What are <span class="math inline">\(x_0\)</span> and <span class="math inline">\(x_M\)</span>?</li>
+<li>An <code>RG</code> edge is an index <span class="math inline">\(i\)</span> with <span class="math inline">\(x_i \neq x_{i+1}\)</span>. Write the number of <code>RG</code> edges modulo <span class="math inline">\(2\)</span> as a sum of the <span class="math inline">\(x_i\)</span>, with no absolute value and no case split.</li>
+<li>Combine steps 1 and 2.</li>
 </ol>
 </div>
 </div>
-<p>Try it below: click <strong>Regenerate colors</strong> a few times and check that the count is always odd, no matter how the interior points are colored.</p>
 <div id="boundary" class="vm-app">
 <div class="ojs-chart-block ojs-svg-block">
 <div class="ojs-chart-controls ojs-row">
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code hidden" id="cb16" data-startfrom="562" data-source-offset="0"><pre class="sourceCode js code-with-copy"><code class="sourceCode javascript" style="counter-reset: source-line 561;"><span id="cb16-562"><a href="#cb16-562" aria-hidden="true" tabindex="-1"></a>viewof M <span class="op">=</span> {</span>
-<span id="cb16-563"><a href="#cb16-563" aria-hidden="true" tabindex="-1"></a>  <span class="kw">const</span> slider <span class="op">=</span> Inputs<span class="op">.</span><span class="fu">range</span>([<span class="dv">1</span><span class="op">,</span> <span class="dv">25</span>]<span class="op">,</span> {<span class="dt">step</span><span class="op">:</span> <span class="dv">1</span><span class="op">,</span> <span class="dt">value</span><span class="op">:</span> <span class="dv">5</span><span class="op">,</span> <span class="dt">label</span><span class="op">:</span> <span class="st">"Number of subdivisions"</span>})</span>
-<span id="cb16-564"><a href="#cb16-564" aria-hidden="true" tabindex="-1"></a>  slider<span class="op">.</span><span class="at">classList</span><span class="op">.</span><span class="fu">add</span>(<span class="st">"ojs-fill"</span>)</span>
-<span id="cb16-565"><a href="#cb16-565" aria-hidden="true" tabindex="-1"></a>  <span class="cf">return</span> slider</span>
-<span id="cb16-566"><a href="#cb16-566" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code hidden" id="cb16" data-startfrom="536" data-source-offset="0"><pre class="sourceCode js code-with-copy"><code class="sourceCode javascript" style="counter-reset: source-line 535;"><span id="cb16-536"><a href="#cb16-536" aria-hidden="true" tabindex="-1"></a>viewof M <span class="op">=</span> {</span>
+<span id="cb16-537"><a href="#cb16-537" aria-hidden="true" tabindex="-1"></a>  <span class="kw">const</span> slider <span class="op">=</span> Inputs<span class="op">.</span><span class="fu">range</span>([<span class="dv">1</span><span class="op">,</span> <span class="dv">25</span>]<span class="op">,</span> {<span class="dt">step</span><span class="op">:</span> <span class="dv">1</span><span class="op">,</span> <span class="dt">value</span><span class="op">:</span> <span class="dv">5</span><span class="op">,</span> <span class="dt">label</span><span class="op">:</span> <span class="st">"Number of subdivisions"</span>})</span>
+<span id="cb16-538"><a href="#cb16-538" aria-hidden="true" tabindex="-1"></a>  slider<span class="op">.</span><span class="at">classList</span><span class="op">.</span><span class="fu">add</span>(<span class="st">"ojs-fill"</span>)</span>
+<span id="cb16-539"><a href="#cb16-539" aria-hidden="true" tabindex="-1"></a>  <span class="cf">return</span> slider</span>
+<span id="cb16-540"><a href="#cb16-540" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-display">
 <div id="ojs-cell-16" data-nodetype="declaration">
 
@@ -1449,14 +1397,14 @@ Authors: Apurva Nakade
 </div>
 </div>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code hidden" id="cb17" data-startfrom="570" data-source-offset="0"><pre class="sourceCode js code-with-copy"><code class="sourceCode javascript" style="counter-reset: source-line 569;"><span id="cb17-570"><a href="#cb17-570" aria-hidden="true" tabindex="-1"></a><span class="co">// Referenced (but otherwise unused) inside boundaryColors below so that</span></span>
-<span id="cb17-571"><a href="#cb17-571" aria-hidden="true" tabindex="-1"></a><span class="co">// clicking the button re-randomizes the interior colors without moving</span></span>
-<span id="cb17-572"><a href="#cb17-572" aria-hidden="true" tabindex="-1"></a><span class="co">// the slider.</span></span>
-<span id="cb17-573"><a href="#cb17-573" aria-hidden="true" tabindex="-1"></a>viewof boundaryRegenerate <span class="op">=</span> {</span>
-<span id="cb17-574"><a href="#cb17-574" aria-hidden="true" tabindex="-1"></a>  <span class="kw">const</span> button <span class="op">=</span> Inputs<span class="op">.</span><span class="fu">button</span>(<span class="st">"Regenerate colors"</span><span class="op">,</span> {<span class="dt">value</span><span class="op">:</span> <span class="dv">0</span><span class="op">,</span> <span class="dt">reduce</span><span class="op">:</span> v <span class="kw">=&gt;</span> v <span class="op">+</span> <span class="dv">1</span>})</span>
-<span id="cb17-575"><a href="#cb17-575" aria-hidden="true" tabindex="-1"></a>  button<span class="op">.</span><span class="at">classList</span><span class="op">.</span><span class="fu">add</span>(<span class="st">"ojs-auto"</span>)</span>
-<span id="cb17-576"><a href="#cb17-576" aria-hidden="true" tabindex="-1"></a>  <span class="cf">return</span> button</span>
-<span id="cb17-577"><a href="#cb17-577" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code hidden" id="cb17" data-startfrom="544" data-source-offset="0"><pre class="sourceCode js code-with-copy"><code class="sourceCode javascript" style="counter-reset: source-line 543;"><span id="cb17-544"><a href="#cb17-544" aria-hidden="true" tabindex="-1"></a><span class="co">// Referenced (but otherwise unused) inside boundaryColors below so that</span></span>
+<span id="cb17-545"><a href="#cb17-545" aria-hidden="true" tabindex="-1"></a><span class="co">// clicking the button re-randomizes the interior colors without moving</span></span>
+<span id="cb17-546"><a href="#cb17-546" aria-hidden="true" tabindex="-1"></a><span class="co">// the slider.</span></span>
+<span id="cb17-547"><a href="#cb17-547" aria-hidden="true" tabindex="-1"></a>viewof boundaryRegenerate <span class="op">=</span> {</span>
+<span id="cb17-548"><a href="#cb17-548" aria-hidden="true" tabindex="-1"></a>  <span class="kw">const</span> button <span class="op">=</span> Inputs<span class="op">.</span><span class="fu">button</span>(<span class="st">"Regenerate colors"</span><span class="op">,</span> {<span class="dt">value</span><span class="op">:</span> <span class="dv">0</span><span class="op">,</span> <span class="dt">reduce</span><span class="op">:</span> v <span class="kw">=&gt;</span> v <span class="op">+</span> <span class="dv">1</span>})</span>
+<span id="cb17-549"><a href="#cb17-549" aria-hidden="true" tabindex="-1"></a>  button<span class="op">.</span><span class="at">classList</span><span class="op">.</span><span class="fu">add</span>(<span class="st">"ojs-auto"</span>)</span>
+<span id="cb17-550"><a href="#cb17-550" aria-hidden="true" tabindex="-1"></a>  <span class="cf">return</span> button</span>
+<span id="cb17-551"><a href="#cb17-551" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-display">
 <div id="ojs-cell-17" data-nodetype="declaration">
 
@@ -1465,29 +1413,29 @@ Authors: Apurva Nakade
 </div>
 </div>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code hidden" id="cb18" data-startfrom="583" data-source-offset="0"><pre class="sourceCode js code-with-copy"><code class="sourceCode javascript" style="counter-reset: source-line 582;"><span id="cb18-583"><a href="#cb18-583" aria-hidden="true" tabindex="-1"></a>viewof boundaryPlot <span class="op">=</span> Plot<span class="op">.</span><span class="fu">plot</span>(VM<span class="op">.</span><span class="at">plotting</span><span class="op">.</span><span class="fu">plotOptions</span>({</span>
-<span id="cb18-584"><a href="#cb18-584" aria-hidden="true" tabindex="-1"></a>  <span class="dt">width</span><span class="op">:</span> <span class="dv">600</span><span class="op">,</span></span>
-<span id="cb18-585"><a href="#cb18-585" aria-hidden="true" tabindex="-1"></a>  <span class="dt">height</span><span class="op">:</span> <span class="dv">60</span><span class="op">,</span></span>
-<span id="cb18-586"><a href="#cb18-586" aria-hidden="true" tabindex="-1"></a>  <span class="dt">margin</span><span class="op">:</span> <span class="dv">20</span><span class="op">,</span></span>
-<span id="cb18-587"><a href="#cb18-587" aria-hidden="true" tabindex="-1"></a>  <span class="dt">grid</span><span class="op">:</span> <span class="kw">false</span><span class="op">,</span></span>
-<span id="cb18-588"><a href="#cb18-588" aria-hidden="true" tabindex="-1"></a>  <span class="dt">x</span><span class="op">:</span> { <span class="dt">domain</span><span class="op">:</span> [<span class="dv">0</span><span class="op">,</span> M]<span class="op">,</span> <span class="dt">axis</span><span class="op">:</span> <span class="kw">null</span> }<span class="op">,</span></span>
-<span id="cb18-589"><a href="#cb18-589" aria-hidden="true" tabindex="-1"></a>  <span class="dt">y</span><span class="op">:</span> { <span class="dt">domain</span><span class="op">:</span> [<span class="dv">0</span><span class="op">,</span> <span class="dv">1</span>]<span class="op">,</span> <span class="dt">axis</span><span class="op">:</span> <span class="kw">null</span> }<span class="op">,</span></span>
-<span id="cb18-590"><a href="#cb18-590" aria-hidden="true" tabindex="-1"></a>  <span class="dt">marks</span><span class="op">:</span> [</span>
-<span id="cb18-591"><a href="#cb18-591" aria-hidden="true" tabindex="-1"></a>    <span class="co">// Doors (RG edges) dashed in ink, as in the diagrams above; every</span></span>
-<span id="cb18-592"><a href="#cb18-592" aria-hidden="true" tabindex="-1"></a>    <span class="co">// other edge a thin muted line.</span></span>
-<span id="cb18-593"><a href="#cb18-593" aria-hidden="true" tabindex="-1"></a>    Plot<span class="op">.</span><span class="fu">link</span>(boundaryEdges<span class="op">.</span><span class="at">segments</span><span class="op">,</span> {</span>
-<span id="cb18-594"><a href="#cb18-594" aria-hidden="true" tabindex="-1"></a>      <span class="dt">filter</span><span class="op">:</span> d <span class="kw">=&gt;</span> <span class="op">!</span>d<span class="op">.</span><span class="at">bold</span><span class="op">,</span></span>
-<span id="cb18-595"><a href="#cb18-595" aria-hidden="true" tabindex="-1"></a>      <span class="dt">x1</span><span class="op">:</span> <span class="st">"x1"</span><span class="op">,</span> <span class="dt">y1</span><span class="op">:</span> <span class="fl">0.5</span><span class="op">,</span> <span class="dt">x2</span><span class="op">:</span> <span class="st">"x2"</span><span class="op">,</span> <span class="dt">y2</span><span class="op">:</span> <span class="fl">0.5</span><span class="op">,</span></span>
-<span id="cb18-596"><a href="#cb18-596" aria-hidden="true" tabindex="-1"></a>      <span class="dt">stroke</span><span class="op">:</span> chartColors<span class="op">.</span><span class="at">muted</span><span class="op">,</span> <span class="dt">strokeWidth</span><span class="op">:</span> <span class="dv">1</span></span>
-<span id="cb18-597"><a href="#cb18-597" aria-hidden="true" tabindex="-1"></a>    })<span class="op">,</span></span>
-<span id="cb18-598"><a href="#cb18-598" aria-hidden="true" tabindex="-1"></a>    Plot<span class="op">.</span><span class="fu">link</span>(boundaryEdges<span class="op">.</span><span class="at">segments</span><span class="op">,</span> {</span>
-<span id="cb18-599"><a href="#cb18-599" aria-hidden="true" tabindex="-1"></a>      <span class="dt">filter</span><span class="op">:</span> d <span class="kw">=&gt;</span> d<span class="op">.</span><span class="at">bold</span><span class="op">,</span></span>
-<span id="cb18-600"><a href="#cb18-600" aria-hidden="true" tabindex="-1"></a>      <span class="dt">x1</span><span class="op">:</span> <span class="st">"x1"</span><span class="op">,</span> <span class="dt">y1</span><span class="op">:</span> <span class="fl">0.5</span><span class="op">,</span> <span class="dt">x2</span><span class="op">:</span> <span class="st">"x2"</span><span class="op">,</span> <span class="dt">y2</span><span class="op">:</span> <span class="fl">0.5</span><span class="op">,</span></span>
-<span id="cb18-601"><a href="#cb18-601" aria-hidden="true" tabindex="-1"></a>      <span class="dt">stroke</span><span class="op">:</span> chartColors<span class="op">.</span><span class="at">ink</span><span class="op">,</span> <span class="dt">strokeWidth</span><span class="op">:</span> <span class="dv">4</span><span class="op">,</span> <span class="dt">strokeDasharray</span><span class="op">:</span> <span class="st">"8,4"</span></span>
-<span id="cb18-602"><a href="#cb18-602" aria-hidden="true" tabindex="-1"></a>    })<span class="op">,</span></span>
-<span id="cb18-603"><a href="#cb18-603" aria-hidden="true" tabindex="-1"></a>    Plot<span class="op">.</span><span class="fu">dot</span>(boundaryEdges<span class="op">.</span><span class="at">points</span><span class="op">,</span> { <span class="dt">x</span><span class="op">:</span> <span class="st">"x"</span><span class="op">,</span> <span class="dt">y</span><span class="op">:</span> <span class="fl">0.5</span><span class="op">,</span> <span class="dt">fill</span><span class="op">:</span> d <span class="kw">=&gt;</span> VM<span class="op">.</span><span class="at">discreteMath</span><span class="op">.</span><span class="fu">vertexColor</span>(d<span class="op">.</span><span class="at">color</span>)<span class="op">,</span> <span class="dt">r</span><span class="op">:</span> <span class="dv">6</span> })</span>
-<span id="cb18-604"><a href="#cb18-604" aria-hidden="true" tabindex="-1"></a>  ]</span>
-<span id="cb18-605"><a href="#cb18-605" aria-hidden="true" tabindex="-1"></a>}))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code hidden" id="cb18" data-startfrom="557" data-source-offset="0"><pre class="sourceCode js code-with-copy"><code class="sourceCode javascript" style="counter-reset: source-line 556;"><span id="cb18-557"><a href="#cb18-557" aria-hidden="true" tabindex="-1"></a>viewof boundaryPlot <span class="op">=</span> Plot<span class="op">.</span><span class="fu">plot</span>(VM<span class="op">.</span><span class="at">plotting</span><span class="op">.</span><span class="fu">plotOptions</span>({</span>
+<span id="cb18-558"><a href="#cb18-558" aria-hidden="true" tabindex="-1"></a>  <span class="dt">width</span><span class="op">:</span> <span class="dv">600</span><span class="op">,</span></span>
+<span id="cb18-559"><a href="#cb18-559" aria-hidden="true" tabindex="-1"></a>  <span class="dt">height</span><span class="op">:</span> <span class="dv">60</span><span class="op">,</span></span>
+<span id="cb18-560"><a href="#cb18-560" aria-hidden="true" tabindex="-1"></a>  <span class="dt">margin</span><span class="op">:</span> <span class="dv">20</span><span class="op">,</span></span>
+<span id="cb18-561"><a href="#cb18-561" aria-hidden="true" tabindex="-1"></a>  <span class="dt">grid</span><span class="op">:</span> <span class="kw">false</span><span class="op">,</span></span>
+<span id="cb18-562"><a href="#cb18-562" aria-hidden="true" tabindex="-1"></a>  <span class="dt">x</span><span class="op">:</span> { <span class="dt">domain</span><span class="op">:</span> [<span class="dv">0</span><span class="op">,</span> M]<span class="op">,</span> <span class="dt">axis</span><span class="op">:</span> <span class="kw">null</span> }<span class="op">,</span></span>
+<span id="cb18-563"><a href="#cb18-563" aria-hidden="true" tabindex="-1"></a>  <span class="dt">y</span><span class="op">:</span> { <span class="dt">domain</span><span class="op">:</span> [<span class="dv">0</span><span class="op">,</span> <span class="dv">1</span>]<span class="op">,</span> <span class="dt">axis</span><span class="op">:</span> <span class="kw">null</span> }<span class="op">,</span></span>
+<span id="cb18-564"><a href="#cb18-564" aria-hidden="true" tabindex="-1"></a>  <span class="dt">marks</span><span class="op">:</span> [</span>
+<span id="cb18-565"><a href="#cb18-565" aria-hidden="true" tabindex="-1"></a>    <span class="co">// Doors (RG edges) dashed in ink, as in the diagrams above; every</span></span>
+<span id="cb18-566"><a href="#cb18-566" aria-hidden="true" tabindex="-1"></a>    <span class="co">// other edge a thin muted line.</span></span>
+<span id="cb18-567"><a href="#cb18-567" aria-hidden="true" tabindex="-1"></a>    Plot<span class="op">.</span><span class="fu">link</span>(boundaryEdges<span class="op">.</span><span class="at">segments</span><span class="op">,</span> {</span>
+<span id="cb18-568"><a href="#cb18-568" aria-hidden="true" tabindex="-1"></a>      <span class="dt">filter</span><span class="op">:</span> d <span class="kw">=&gt;</span> <span class="op">!</span>d<span class="op">.</span><span class="at">bold</span><span class="op">,</span></span>
+<span id="cb18-569"><a href="#cb18-569" aria-hidden="true" tabindex="-1"></a>      <span class="dt">x1</span><span class="op">:</span> <span class="st">"x1"</span><span class="op">,</span> <span class="dt">y1</span><span class="op">:</span> <span class="fl">0.5</span><span class="op">,</span> <span class="dt">x2</span><span class="op">:</span> <span class="st">"x2"</span><span class="op">,</span> <span class="dt">y2</span><span class="op">:</span> <span class="fl">0.5</span><span class="op">,</span></span>
+<span id="cb18-570"><a href="#cb18-570" aria-hidden="true" tabindex="-1"></a>      <span class="dt">stroke</span><span class="op">:</span> chartColors<span class="op">.</span><span class="at">muted</span><span class="op">,</span> <span class="dt">strokeWidth</span><span class="op">:</span> <span class="dv">1</span></span>
+<span id="cb18-571"><a href="#cb18-571" aria-hidden="true" tabindex="-1"></a>    })<span class="op">,</span></span>
+<span id="cb18-572"><a href="#cb18-572" aria-hidden="true" tabindex="-1"></a>    Plot<span class="op">.</span><span class="fu">link</span>(boundaryEdges<span class="op">.</span><span class="at">segments</span><span class="op">,</span> {</span>
+<span id="cb18-573"><a href="#cb18-573" aria-hidden="true" tabindex="-1"></a>      <span class="dt">filter</span><span class="op">:</span> d <span class="kw">=&gt;</span> d<span class="op">.</span><span class="at">bold</span><span class="op">,</span></span>
+<span id="cb18-574"><a href="#cb18-574" aria-hidden="true" tabindex="-1"></a>      <span class="dt">x1</span><span class="op">:</span> <span class="st">"x1"</span><span class="op">,</span> <span class="dt">y1</span><span class="op">:</span> <span class="fl">0.5</span><span class="op">,</span> <span class="dt">x2</span><span class="op">:</span> <span class="st">"x2"</span><span class="op">,</span> <span class="dt">y2</span><span class="op">:</span> <span class="fl">0.5</span><span class="op">,</span></span>
+<span id="cb18-575"><a href="#cb18-575" aria-hidden="true" tabindex="-1"></a>      <span class="dt">stroke</span><span class="op">:</span> chartColors<span class="op">.</span><span class="at">ink</span><span class="op">,</span> <span class="dt">strokeWidth</span><span class="op">:</span> <span class="dv">4</span><span class="op">,</span> <span class="dt">strokeDasharray</span><span class="op">:</span> <span class="st">"8,4"</span></span>
+<span id="cb18-576"><a href="#cb18-576" aria-hidden="true" tabindex="-1"></a>    })<span class="op">,</span></span>
+<span id="cb18-577"><a href="#cb18-577" aria-hidden="true" tabindex="-1"></a>    Plot<span class="op">.</span><span class="fu">dot</span>(boundaryEdges<span class="op">.</span><span class="at">points</span><span class="op">,</span> { <span class="dt">x</span><span class="op">:</span> <span class="st">"x"</span><span class="op">,</span> <span class="dt">y</span><span class="op">:</span> <span class="fl">0.5</span><span class="op">,</span> <span class="dt">fill</span><span class="op">:</span> d <span class="kw">=&gt;</span> VM<span class="op">.</span><span class="at">discreteMath</span><span class="op">.</span><span class="fu">vertexColor</span>(d<span class="op">.</span><span class="at">color</span>)<span class="op">,</span> <span class="dt">r</span><span class="op">:</span> <span class="dv">6</span> })</span>
+<span id="cb18-578"><a href="#cb18-578" aria-hidden="true" tabindex="-1"></a>  ]</span>
+<span id="cb18-579"><a href="#cb18-579" aria-hidden="true" tabindex="-1"></a>}))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-display">
 <div id="ojs-cell-18" data-nodetype="declaration">
 
@@ -1495,7 +1443,7 @@ Authors: Apurva Nakade
 </div>
 </div>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code hidden" id="cb19" data-startfrom="609" data-source-offset="0"><pre class="sourceCode js code-with-copy"><code class="sourceCode javascript" style="counter-reset: source-line 608;"><span id="cb19-609"><a href="#cb19-609" aria-hidden="true" tabindex="-1"></a>VM<span class="op">.</span><span class="at">ui</span><span class="op">.</span><span class="fu">statRow</span>([{<span class="dt">label</span><span class="op">:</span> <span class="st">"RG edges"</span><span class="op">,</span> <span class="dt">value</span><span class="op">:</span> boundaryEdges<span class="op">.</span><span class="at">boldCount</span>}])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code hidden" id="cb19" data-startfrom="583" data-source-offset="0"><pre class="sourceCode js code-with-copy"><code class="sourceCode javascript" style="counter-reset: source-line 582;"><span id="cb19-583"><a href="#cb19-583" aria-hidden="true" tabindex="-1"></a>VM<span class="op">.</span><span class="at">ui</span><span class="op">.</span><span class="fu">statRow</span>([{<span class="dt">label</span><span class="op">:</span> <span class="st">"RG edges"</span><span class="op">,</span> <span class="dt">value</span><span class="op">:</span> boundaryEdges<span class="op">.</span><span class="at">boldCount</span>}])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-display">
 <div id="ojs-cell-19" data-nodetype="expression">
 
@@ -1505,35 +1453,35 @@ Authors: Apurva Nakade
 </div>
 </div>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code hidden" id="cb20" data-startfrom="618" data-source-offset="-0"><pre class="sourceCode js code-with-copy"><code class="sourceCode javascript" style="counter-reset: source-line 617;"><span id="cb20-618"><a href="#cb20-618" aria-hidden="true" tabindex="-1"></a>boundaryColors <span class="op">=</span> {</span>
-<span id="cb20-619"><a href="#cb20-619" aria-hidden="true" tabindex="-1"></a>  boundaryRegenerate<span class="op">;</span></span>
-<span id="cb20-620"><a href="#cb20-620" aria-hidden="true" tabindex="-1"></a>  <span class="kw">const</span> colors <span class="op">=</span> []<span class="op">;</span></span>
-<span id="cb20-621"><a href="#cb20-621" aria-hidden="true" tabindex="-1"></a>  <span class="cf">for</span> (<span class="kw">let</span> i <span class="op">=</span> <span class="dv">0</span><span class="op">;</span> i <span class="op">&lt;=</span> M<span class="op">;</span> i<span class="op">++</span>) {</span>
-<span id="cb20-622"><a href="#cb20-622" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> (i <span class="op">===</span> <span class="dv">0</span>) {</span>
-<span id="cb20-623"><a href="#cb20-623" aria-hidden="true" tabindex="-1"></a>      colors<span class="op">.</span><span class="fu">push</span>(<span class="st">'red'</span>)<span class="op">;</span></span>
-<span id="cb20-624"><a href="#cb20-624" aria-hidden="true" tabindex="-1"></a>    } <span class="cf">else</span> <span class="cf">if</span> (i <span class="op">===</span> M) {</span>
-<span id="cb20-625"><a href="#cb20-625" aria-hidden="true" tabindex="-1"></a>      colors<span class="op">.</span><span class="fu">push</span>(<span class="st">'green'</span>)<span class="op">;</span></span>
-<span id="cb20-626"><a href="#cb20-626" aria-hidden="true" tabindex="-1"></a>    } <span class="cf">else</span> {</span>
-<span id="cb20-627"><a href="#cb20-627" aria-hidden="true" tabindex="-1"></a>      colors<span class="op">.</span><span class="fu">push</span>(<span class="bu">Math</span><span class="op">.</span><span class="fu">random</span>() <span class="op">&lt;</span> <span class="fl">0.5</span> <span class="op">?</span> <span class="st">'red'</span> <span class="op">:</span> <span class="st">'green'</span>)<span class="op">;</span></span>
-<span id="cb20-628"><a href="#cb20-628" aria-hidden="true" tabindex="-1"></a>    }</span>
-<span id="cb20-629"><a href="#cb20-629" aria-hidden="true" tabindex="-1"></a>  }</span>
-<span id="cb20-630"><a href="#cb20-630" aria-hidden="true" tabindex="-1"></a>  <span class="cf">return</span> colors<span class="op">;</span></span>
-<span id="cb20-631"><a href="#cb20-631" aria-hidden="true" tabindex="-1"></a>}</span>
-<span id="cb20-632"><a href="#cb20-632" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb20-633"><a href="#cb20-633" aria-hidden="true" tabindex="-1"></a>boundaryEdges <span class="op">=</span> {</span>
-<span id="cb20-634"><a href="#cb20-634" aria-hidden="true" tabindex="-1"></a>  <span class="kw">const</span> points <span class="op">=</span> []<span class="op">;</span></span>
-<span id="cb20-635"><a href="#cb20-635" aria-hidden="true" tabindex="-1"></a>  <span class="cf">for</span> (<span class="kw">let</span> i <span class="op">=</span> <span class="dv">0</span><span class="op">;</span> i <span class="op">&lt;=</span> M<span class="op">;</span> i<span class="op">++</span>) points<span class="op">.</span><span class="fu">push</span>({ <span class="dt">x</span><span class="op">:</span> i<span class="op">,</span> <span class="dt">color</span><span class="op">:</span> boundaryColors[i] })<span class="op">;</span></span>
-<span id="cb20-636"><a href="#cb20-636" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb20-637"><a href="#cb20-637" aria-hidden="true" tabindex="-1"></a>  <span class="kw">const</span> segments <span class="op">=</span> []<span class="op">;</span></span>
-<span id="cb20-638"><a href="#cb20-638" aria-hidden="true" tabindex="-1"></a>  <span class="kw">let</span> boldCount <span class="op">=</span> <span class="dv">0</span><span class="op">;</span></span>
-<span id="cb20-639"><a href="#cb20-639" aria-hidden="true" tabindex="-1"></a>  <span class="cf">for</span> (<span class="kw">let</span> i <span class="op">=</span> <span class="dv">0</span><span class="op">;</span> i <span class="op">&lt;</span> M<span class="op">;</span> i<span class="op">++</span>) {</span>
-<span id="cb20-640"><a href="#cb20-640" aria-hidden="true" tabindex="-1"></a>    <span class="kw">const</span> bold <span class="op">=</span> boundaryColors[i] <span class="op">!==</span> boundaryColors[i <span class="op">+</span> <span class="dv">1</span>]<span class="op">;</span></span>
-<span id="cb20-641"><a href="#cb20-641" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> (bold) boldCount<span class="op">++;</span></span>
-<span id="cb20-642"><a href="#cb20-642" aria-hidden="true" tabindex="-1"></a>    segments<span class="op">.</span><span class="fu">push</span>({ <span class="dt">x1</span><span class="op">:</span> i<span class="op">,</span> <span class="dt">x2</span><span class="op">:</span> i <span class="op">+</span> <span class="dv">1</span><span class="op">,</span> bold })<span class="op">;</span></span>
-<span id="cb20-643"><a href="#cb20-643" aria-hidden="true" tabindex="-1"></a>  }</span>
-<span id="cb20-644"><a href="#cb20-644" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb20-645"><a href="#cb20-645" aria-hidden="true" tabindex="-1"></a>  <span class="cf">return</span> { points<span class="op">,</span> segments<span class="op">,</span> boldCount }<span class="op">;</span></span>
-<span id="cb20-646"><a href="#cb20-646" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code hidden" id="cb20" data-startfrom="592" data-source-offset="-0"><pre class="sourceCode js code-with-copy"><code class="sourceCode javascript" style="counter-reset: source-line 591;"><span id="cb20-592"><a href="#cb20-592" aria-hidden="true" tabindex="-1"></a>boundaryColors <span class="op">=</span> {</span>
+<span id="cb20-593"><a href="#cb20-593" aria-hidden="true" tabindex="-1"></a>  boundaryRegenerate<span class="op">;</span></span>
+<span id="cb20-594"><a href="#cb20-594" aria-hidden="true" tabindex="-1"></a>  <span class="kw">const</span> colors <span class="op">=</span> []<span class="op">;</span></span>
+<span id="cb20-595"><a href="#cb20-595" aria-hidden="true" tabindex="-1"></a>  <span class="cf">for</span> (<span class="kw">let</span> i <span class="op">=</span> <span class="dv">0</span><span class="op">;</span> i <span class="op">&lt;=</span> M<span class="op">;</span> i<span class="op">++</span>) {</span>
+<span id="cb20-596"><a href="#cb20-596" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> (i <span class="op">===</span> <span class="dv">0</span>) {</span>
+<span id="cb20-597"><a href="#cb20-597" aria-hidden="true" tabindex="-1"></a>      colors<span class="op">.</span><span class="fu">push</span>(<span class="st">'red'</span>)<span class="op">;</span></span>
+<span id="cb20-598"><a href="#cb20-598" aria-hidden="true" tabindex="-1"></a>    } <span class="cf">else</span> <span class="cf">if</span> (i <span class="op">===</span> M) {</span>
+<span id="cb20-599"><a href="#cb20-599" aria-hidden="true" tabindex="-1"></a>      colors<span class="op">.</span><span class="fu">push</span>(<span class="st">'green'</span>)<span class="op">;</span></span>
+<span id="cb20-600"><a href="#cb20-600" aria-hidden="true" tabindex="-1"></a>    } <span class="cf">else</span> {</span>
+<span id="cb20-601"><a href="#cb20-601" aria-hidden="true" tabindex="-1"></a>      colors<span class="op">.</span><span class="fu">push</span>(<span class="bu">Math</span><span class="op">.</span><span class="fu">random</span>() <span class="op">&lt;</span> <span class="fl">0.5</span> <span class="op">?</span> <span class="st">'red'</span> <span class="op">:</span> <span class="st">'green'</span>)<span class="op">;</span></span>
+<span id="cb20-602"><a href="#cb20-602" aria-hidden="true" tabindex="-1"></a>    }</span>
+<span id="cb20-603"><a href="#cb20-603" aria-hidden="true" tabindex="-1"></a>  }</span>
+<span id="cb20-604"><a href="#cb20-604" aria-hidden="true" tabindex="-1"></a>  <span class="cf">return</span> colors<span class="op">;</span></span>
+<span id="cb20-605"><a href="#cb20-605" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb20-606"><a href="#cb20-606" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb20-607"><a href="#cb20-607" aria-hidden="true" tabindex="-1"></a>boundaryEdges <span class="op">=</span> {</span>
+<span id="cb20-608"><a href="#cb20-608" aria-hidden="true" tabindex="-1"></a>  <span class="kw">const</span> points <span class="op">=</span> []<span class="op">;</span></span>
+<span id="cb20-609"><a href="#cb20-609" aria-hidden="true" tabindex="-1"></a>  <span class="cf">for</span> (<span class="kw">let</span> i <span class="op">=</span> <span class="dv">0</span><span class="op">;</span> i <span class="op">&lt;=</span> M<span class="op">;</span> i<span class="op">++</span>) points<span class="op">.</span><span class="fu">push</span>({ <span class="dt">x</span><span class="op">:</span> i<span class="op">,</span> <span class="dt">color</span><span class="op">:</span> boundaryColors[i] })<span class="op">;</span></span>
+<span id="cb20-610"><a href="#cb20-610" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb20-611"><a href="#cb20-611" aria-hidden="true" tabindex="-1"></a>  <span class="kw">const</span> segments <span class="op">=</span> []<span class="op">;</span></span>
+<span id="cb20-612"><a href="#cb20-612" aria-hidden="true" tabindex="-1"></a>  <span class="kw">let</span> boldCount <span class="op">=</span> <span class="dv">0</span><span class="op">;</span></span>
+<span id="cb20-613"><a href="#cb20-613" aria-hidden="true" tabindex="-1"></a>  <span class="cf">for</span> (<span class="kw">let</span> i <span class="op">=</span> <span class="dv">0</span><span class="op">;</span> i <span class="op">&lt;</span> M<span class="op">;</span> i<span class="op">++</span>) {</span>
+<span id="cb20-614"><a href="#cb20-614" aria-hidden="true" tabindex="-1"></a>    <span class="kw">const</span> bold <span class="op">=</span> boundaryColors[i] <span class="op">!==</span> boundaryColors[i <span class="op">+</span> <span class="dv">1</span>]<span class="op">;</span></span>
+<span id="cb20-615"><a href="#cb20-615" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> (bold) boldCount<span class="op">++;</span></span>
+<span id="cb20-616"><a href="#cb20-616" aria-hidden="true" tabindex="-1"></a>    segments<span class="op">.</span><span class="fu">push</span>({ <span class="dt">x1</span><span class="op">:</span> i<span class="op">,</span> <span class="dt">x2</span><span class="op">:</span> i <span class="op">+</span> <span class="dv">1</span><span class="op">,</span> bold })<span class="op">;</span></span>
+<span id="cb20-617"><a href="#cb20-617" aria-hidden="true" tabindex="-1"></a>  }</span>
+<span id="cb20-618"><a href="#cb20-618" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb20-619"><a href="#cb20-619" aria-hidden="true" tabindex="-1"></a>  <span class="cf">return</span> { points<span class="op">,</span> segments<span class="op">,</span> boldCount }<span class="op">;</span></span>
+<span id="cb20-620"><a href="#cb20-620" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-display">
 <div>
 <div id="ojs-cell-20-1" data-nodetype="declaration">
@@ -1549,6 +1497,10 @@ Authors: Apurva Nakade
 </div>
 </div>
 </div>
+<p>With <a href="#thm-even" class="quarto-xref">Theorem&nbsp;1</a>, this proves Sperner’s lemma:</p>
+<div id="thm-sperner" class="theorem">
+<p><span class="theorem-title"><strong>Theorem 2 (Sperner’s lemma)</strong></span> If the coloring satisfies Sperner’s condition, then the number of <code>RGB</code> triangles is odd. In particular there is at least one.</p>
+</div>
 </section>
 <section id="questions" class="level2">
 <h2 class="anchored" data-anchor-id="questions">Questions</h2>
@@ -1556,7 +1508,7 @@ Authors: Apurva Nakade
 <li><p>Design an app for visualizing this proof for any triangulation of a triangle, not just uniform subdivisions. How would you generate random triangulations? How would you efficiently loop through all the triangles?</p></li>
 <li><p>This proof generalizes to an <span class="math inline">\(n\)</span>-simplex for any <span class="math inline">\(n\)</span>. For <span class="math inline">\(n=1\)</span>, we recover the case of a line segment. For <span class="math inline">\(n=2\)</span>, we have Sperner’s lemma. What is the statement for <span class="math inline">\(n=3\)</span>? How would you visualize it?</p>
 <ul>
-<li>For <span class="math inline">\(n=2\)</span>, the case of a line segment can be thought of as an intermediate value theorem: if a continuous function <span class="math inline">\(f\)</span> has <span class="math inline">\(f(a) &lt; 0\)</span> and <span class="math inline">\(f(b) &gt; 0\)</span>, then there is a point <span class="math inline">\(c \in (a, b)\)</span> with <span class="math inline">\(f(c) = 0\)</span>. Do you see it? What is the analogous statement for <span class="math inline">\(n=3\)</span>?</li>
+<li>For <span class="math inline">\(n=1\)</span>, the case of a line segment can be thought of as an intermediate value theorem: if a continuous function <span class="math inline">\(f\)</span> has <span class="math inline">\(f(a) &lt; 0\)</span> and <span class="math inline">\(f(b) &gt; 0\)</span>, then there is a point <span class="math inline">\(c \in (a, b)\)</span> with <span class="math inline">\(f(c) = 0\)</span>. Do you see it? What is the analogous statement for <span class="math inline">\(n=3\)</span>?</li>
 </ul></li>
 </ul>
 

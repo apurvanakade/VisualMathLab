@@ -134,7 +134,8 @@ ul.task-list li input[type="checkbox"] {
 
     const options = {
       valueNames: ['listing-project','listing-execute','listing-filters','listing-mathviz','listing-format','listing-website','listing-engines','listing-language','listing-author','listing-title','listing-topic','listing-description','listing-date','listing-order','listing-image','listing-categories','listing-path','listing-outputHref','listing-date-modified','listing-filename','listing-file-modified','listing-reading-time','listing-word-count','listing-toc',{ data: ['index'] },{ data: ['categories'] },{ data: ['listing-date-sort'] },{ data: ['listing-date-modified-sort'] },{ data: ['listing-file-modified-sort'] },{ data: ['listing-reading-time-sort'] },{ data: ['listing-word-count-sort'] }],
-      
+      page: 25,
+    pagination: { item: "<li class='page-item'><a class='page page-link' href='#'></a></li>" },
       searchColumns: ["listing-project","listing-execute","listing-filters","listing-mathviz","listing-format","listing-website","listing-engines","listing-language","listing-author","listing-title","listing-topic","listing-description","listing-date","listing-order","listing-image","listing-categories","listing-path","listing-outputHref","listing-date-modified","listing-filename","listing-file-modified","listing-reading-time","listing-word-count","listing-toc"],
     };
 
@@ -154,10 +155,11 @@ Authors: Apurva Nakade
 
 <!--
 This site's own chrome, in _chrome/: the split layout (a page wrapped in
-::: {.vm-split} shows its .vm-app as a fixed pane beside the text) and the
-one-time "bigger screen" notice on a phone.
-They came from mathviz, which dropped them since no other site used them
-(in v0.10.0). The files are mathviz's last
+::: {.vm-split} shows its .vm-app as a fixed pane beside the text), the
+one-time "bigger screen" notice on a phone, and the prose width on a
+one-column page (prose.css, this site's own).
+The first two came from mathviz, which dropped them since no other site used
+them (in v0.10.0). The files are mathviz's last
 copies, changed only in their header comments (split.css adds the .vm-split
 rules from mathviz's embed.css), so the meta names keep mathviz's spelling.
 The content of each meta is the localStorage key that piece stores under;
@@ -172,6 +174,7 @@ dependency, so these rules follow mathviz's and Bootstrap's as before.
 <meta name="mathviz:mobile-warning-key" content="vml-mobile-warning-dismissed">
 <link rel="stylesheet" href="./_chrome/split.css">
 <link rel="stylesheet" href="./_chrome/mobile-warning.css">
+<link rel="stylesheet" href="./_chrome/prose.css">
 <script src="./_chrome/split.js"></script>
 <script src="./_chrome/mobile-warning.js"></script>
 
@@ -207,13 +210,13 @@ window.Quarto = {
 
 <meta property="og:title" content="Visual Math Lab">
 <meta property="og:description" content="Interactive, browser-based visualizations of numerical methods.">
-<meta property="og:image" content="https://www.visualmathlab.com/apps/regression-loss-surface/regression-loss-surface.png">
+<meta property="og:image" content="https://www.visualmathlab.com/apps/sperners-lemma-homological-proof/sperners-lemma-homological-proof.png">
 <meta property="og:site_name" content="Visual Math Lab">
-<meta property="og:image:height" content="482">
-<meta property="og:image:width" content="1194">
+<meta property="og:image:height" content="656">
+<meta property="og:image:width" content="750">
 <meta name="twitter:title" content="Visual Math Lab">
 <meta name="twitter:description" content="Interactive, browser-based visualizations of numerical methods.">
-<meta name="twitter:image" content="https://www.visualmathlab.com/apps/regression-loss-surface/regression-loss-surface.png">
+<meta name="twitter:image" content="https://www.visualmathlab.com/apps/sperners-lemma-homological-proof/sperners-lemma-homological-proof.png">
 <meta name="twitter:card" content="summary_large_image">
 </head>
 
@@ -491,6 +494,12 @@ window.Quarto = {
   <div class="sidebar-item-container"> 
   <a href="./apps/sperners-lemma-geometric-proof/index.html" class="sidebar-item-text sidebar-link">
  <span class="menu-text">Sperner’s Lemma - Geometric Proof</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./apps/sperners-lemma-homological-proof/index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Sperner’s Lemma - Homological Proof</span></a>
   </div>
 </li>
       </ul>
@@ -1231,8 +1240,11 @@ This website started out as a repository for computational math apps but has sin
 </div>
 </div>
 <div id="listing-random-apps" class="quarto-listing quarto-listing-container-custom">
-<script type="application/json" id="vm-random-apps">[{"slug":"barycentric-coordinates"},{"slug":"bisection-method"},{"slug":"explicit-ode-methods"},{"slug":"polynomial-interpolation"},{"slug":"positive-predictive-value"},{"slug":"regression-loss-surface"},{"slug":"spirographs"},{"slug":"cats-on-ladders"},{"slug":"distribution-relationships"},{"slug":"fixed-point-iteration"},{"slug":"implicit-ode-methods"},{"slug":"l1-vs-l2-regression"},{"slug":"numerical-integration"},{"slug":"sperners-lemma-statement"},{"slug":"recursive-filters-1d"},{"slug":"adaptive-integration"},{"slug":"adaptive-ode-methods"},{"slug":"newton-method"},{"slug":"polynomial-fits"},{"slug":"sperners-lemma-combinatorial-proof"},{"slug":"butcher-tableau"},{"slug":"particle-filter-tracking"},{"slug":"secant-method"},{"slug":"sperners-lemma-geometric-proof"},{"slug":"hypothesis-testing"}]</script>
+<script type="application/json" id="vm-random-apps">[{"slug":"barycentric-coordinates"},{"slug":"bisection-method"},{"slug":"explicit-ode-methods"},{"slug":"polynomial-interpolation"},{"slug":"positive-predictive-value"},{"slug":"regression-loss-surface"},{"slug":"spirographs"},{"slug":"cats-on-ladders"},{"slug":"distribution-relationships"},{"slug":"fixed-point-iteration"},{"slug":"implicit-ode-methods"},{"slug":"l1-vs-l2-regression"},{"slug":"numerical-integration"},{"slug":"sperners-lemma-statement"},{"slug":"recursive-filters-1d"},{"slug":"adaptive-integration"},{"slug":"adaptive-ode-methods"},{"slug":"newton-method"},{"slug":"polynomial-fits"},{"slug":"sperners-lemma-combinatorial-proof"},{"slug":"butcher-tableau"},{"slug":"particle-filter-tracking"},{"slug":"secant-method"},{"slug":"sperners-lemma-geometric-proof"},{"slug":"hypothesis-testing"},{"slug":"sperners-lemma-homological-proof"}]</script>
 <div class="listing-no-matching d-none">No matching items</div>
+<nav id="random-apps-pagination" class="listing-pagination" aria-label="Page Navigation">
+  <ul class="pagination"></ul>
+</nav>
 </div>
 <script>
 // Points the hero's "Surprise me" button at a random app. The apps come
@@ -1276,7 +1288,32 @@ window.addEventListener("DOMContentLoaded", function () {
 </script>
 <div id="listing-latest-listing" class="quarto-listing quarto-listing-container-grid">
 <div class="list grid quarto-listing-cols-3">
-<div class="g-col-1" data-index="0" data-categories="RGF0YSUyMFNjaWVuY2UlMkNSZWdyZXNzaW9u" data-listing-date-sort="1794268800000" data-listing-file-modified-sort="1797458712298" data-listing-date-modified-sort="NaN" data-listing-reading-time-sort="16" data-listing-word-count-sort="3155">
+<div class="g-col-1" data-index="0" data-categories="RGlzY3JldGUlMjBNYXRoJTJDVmlzdWFsJTIwUHJvb2YlMkNHZW9tZXRyeQ==" data-listing-date-sort="1797379200000" data-listing-file-modified-sort="1797478759769" data-listing-date-modified-sort="NaN" data-listing-reading-time-sort="30" data-listing-word-count-sort="5986">
+<a href="./apps/sperners-lemma-homological-proof/index.html" class="quarto-grid-link no-external-icon">
+<div class="quarto-grid-item card h-100 card-left">
+<p class="card-img-top">
+<img loading="lazy" src="./apps/sperners-lemma-homological-proof/sperners-lemma-homological-proof.png" class="thumbnail-image card-img" style="height: 160px;">
+</p>
+<div class="card-body post-contents">
+<h5 class="no-anchor card-title listing-title">
+Sperner’s Lemma - Homological Proof
+</h5>
+<div class="listing-categories">
+
+<div class="listing-category" onclick="window.quartoListingCategory('RGlzY3JldGUlMjBNYXRo'); return false;">Discrete Math</div>
+
+<div class="listing-category" onclick="window.quartoListingCategory('VmlzdWFsJTIwUHJvb2Y='); return false;">Visual Proof</div>
+
+<div class="listing-category" onclick="window.quartoListingCategory('R2VvbWV0cnk='); return false;">Geometry</div>
+
+</div>
+<div class="card-text listing-description">
+<p>Prove Sperner’s Lemma by computing the degree of a simplicial map.</p>
+</div>
+</div>
+</div></a>
+</div>
+<div class="g-col-1" data-index="1" data-categories="RGF0YSUyMFNjaWVuY2UlMkNSZWdyZXNzaW9u" data-listing-date-sort="1794268800000" data-listing-file-modified-sort="1797478759766" data-listing-date-modified-sort="NaN" data-listing-reading-time-sort="16" data-listing-word-count-sort="3155">
 <a href="./apps/regression-loss-surface/index.html" class="quarto-grid-link no-external-icon">
 <div class="quarto-grid-item card h-100 card-left">
 <p class="card-img-top">
@@ -1299,7 +1336,7 @@ Regression Loss Surface
 </div>
 </div></a>
 </div>
-<div class="g-col-1" data-index="1" data-categories="UHJvYmFiaWxpdHk=" data-listing-date-sort="1794096000000" data-listing-file-modified-sort="1797458712293" data-listing-date-modified-sort="NaN" data-listing-reading-time-sort="34" data-listing-word-count-sort="6714">
+<div class="g-col-1" data-index="2" data-categories="UHJvYmFiaWxpdHk=" data-listing-date-sort="1794096000000" data-listing-file-modified-sort="1797478759759" data-listing-date-modified-sort="NaN" data-listing-reading-time-sort="34" data-listing-word-count-sort="6714">
 <a href="./apps/hypothesis-testing/index.html" class="quarto-grid-link no-external-icon">
 <div class="quarto-grid-item card h-100 card-left">
 <p class="card-img-top">
@@ -1320,7 +1357,7 @@ Hypothesis Testing
 </div>
 </div></a>
 </div>
-<div class="g-col-1" data-index="2" data-categories="TWF0aCUyMEFydCUyQ1Zpc3VhbCUyMFByb29mJTJDR2VvbWV0cnklMkNQYXJhbWV0cmljJTIwQ3VydmVz" data-listing-date-sort="1791936000000" data-listing-file-modified-sort="1797458712290" data-listing-date-modified-sort="NaN" data-listing-reading-time-sort="22" data-listing-word-count-sort="4236">
+<div class="g-col-1" data-index="3" data-categories="TWF0aCUyMEFydCUyQ1Zpc3VhbCUyMFByb29mJTJDR2VvbWV0cnklMkNQYXJhbWV0cmljJTIwQ3VydmVz" data-listing-date-sort="1791936000000" data-listing-file-modified-sort="1797478759755" data-listing-date-modified-sort="NaN" data-listing-reading-time-sort="22" data-listing-word-count-sort="4236">
 <a href="./apps/cats-on-ladders/index.html" class="quarto-grid-link no-external-icon">
 <div class="quarto-grid-item card h-100 card-left">
 <p class="card-img-top">
@@ -1347,7 +1384,7 @@ Cats on Ladders
 </div>
 </div></a>
 </div>
-<div class="g-col-1" data-index="3" data-categories="UHJvYmFiaWxpdHklMkNGaWx0ZXJpbmclMkNCYXllcyclMjBUaGVvcmVt" data-listing-date-sort="1790899200000" data-listing-file-modified-sort="1797458712295" data-listing-date-modified-sort="NaN" data-listing-reading-time-sort="40" data-listing-word-count-sort="7865">
+<div class="g-col-1" data-index="4" data-categories="UHJvYmFiaWxpdHklMkNGaWx0ZXJpbmclMkNCYXllcyclMjBUaGVvcmVt" data-listing-date-sort="1790899200000" data-listing-file-modified-sort="1797478759761" data-listing-date-modified-sort="NaN" data-listing-reading-time-sort="40" data-listing-word-count-sort="7865">
 <a href="./apps/particle-filter-tracking/index.html" class="quarto-grid-link no-external-icon">
 <div class="quarto-grid-item card h-100 card-left">
 <p class="card-img-top">
@@ -1372,7 +1409,7 @@ Particle Filter Tracking
 </div>
 </div></a>
 </div>
-<div class="g-col-1" data-index="4" data-categories="TWF0aCUyMEFydCUyQ0dlb21ldHJ5JTJDUGFyYW1ldHJpYyUyMEN1cnZlcw==" data-listing-date-sort="1790121600000" data-listing-file-modified-sort="1797458712301" data-listing-date-modified-sort="NaN" data-listing-reading-time-sort="28" data-listing-word-count-sort="5575">
+<div class="g-col-1" data-index="5" data-categories="TWF0aCUyMEFydCUyQ0dlb21ldHJ5JTJDUGFyYW1ldHJpYyUyMEN1cnZlcw==" data-listing-date-sort="1790121600000" data-listing-file-modified-sort="1797478759770" data-listing-date-modified-sort="NaN" data-listing-reading-time-sort="28" data-listing-word-count-sort="5575">
 <a href="./apps/spirographs/index.html" class="quarto-grid-link no-external-icon">
 <div class="quarto-grid-item card h-100 card-left">
 <p class="card-img-top">
@@ -1397,7 +1434,7 @@ Spirographs
 </div>
 </div></a>
 </div>
-<div class="g-col-1" data-index="5" data-categories="UHJvYmFiaWxpdHk=" data-listing-date-sort="1787443200000" data-listing-file-modified-sort="1797458712290" data-listing-date-modified-sort="NaN" data-listing-reading-time-sort="78" data-listing-word-count-sort="15484">
+<div class="g-col-1" data-index="6" data-categories="UHJvYmFiaWxpdHk=" data-listing-date-sort="1787443200000" data-listing-file-modified-sort="1797478759756" data-listing-date-modified-sort="NaN" data-listing-reading-time-sort="78" data-listing-word-count-sort="15484">
 <a href="./apps/distribution-relationships/index.html" class="quarto-grid-link no-external-icon">
 <div class="quarto-grid-item card h-100 card-left">
 <p class="card-img-top">
@@ -1418,7 +1455,7 @@ Distribution Relationships
 </div>
 </div></a>
 </div>
-<div class="g-col-1" data-index="6" data-categories="UHJvYmFiaWxpdHklMkNGaWx0ZXJpbmclMkNCYXllcyclMjBUaGVvcmVt" data-listing-date-sort="1786060800000" data-listing-file-modified-sort="1797458712297" data-listing-date-modified-sort="NaN" data-listing-reading-time-sort="23" data-listing-word-count-sort="4466">
+<div class="g-col-1" data-index="7" data-categories="UHJvYmFiaWxpdHklMkNGaWx0ZXJpbmclMkNCYXllcyclMjBUaGVvcmVt" data-listing-date-sort="1786060800000" data-listing-file-modified-sort="1797478759765" data-listing-date-modified-sort="NaN" data-listing-reading-time-sort="23" data-listing-word-count-sort="4466">
 <a href="./apps/recursive-filters-1d/index.html" class="quarto-grid-link no-external-icon">
 <div class="quarto-grid-item card h-100 card-left">
 <p class="card-img-top">
@@ -1443,7 +1480,7 @@ Distribution Relationships
 </div>
 </div></a>
 </div>
-<div class="g-col-1" data-index="7" data-categories="UHJvYmFiaWxpdHklMkNCYXllcyclMjBUaGVvcmVt" data-listing-date-sort="1785542400000" data-listing-file-modified-sort="1797458712296" data-listing-date-modified-sort="NaN" data-listing-reading-time-sort="28" data-listing-word-count-sort="5496">
+<div class="g-col-1" data-index="8" data-categories="UHJvYmFiaWxpdHklMkNCYXllcyclMjBUaGVvcmVt" data-listing-date-sort="1785542400000" data-listing-file-modified-sort="1797478759763" data-listing-date-modified-sort="NaN" data-listing-reading-time-sort="28" data-listing-word-count-sort="5496">
 <a href="./apps/positive-predictive-value/index.html" class="quarto-grid-link no-external-icon">
 <div class="quarto-grid-item card h-100 card-left">
 <p class="card-img-top">
@@ -1466,7 +1503,7 @@ Positive Predictive Value
 </div>
 </div></a>
 </div>
-<div class="g-col-1" data-index="8" data-categories="RGF0YSUyMFNjaWVuY2UlMkNSZWdyZXNzaW9u" data-listing-date-sort="1784678400000" data-listing-file-modified-sort="1797458712294" data-listing-date-modified-sort="NaN" data-listing-reading-time-sort="15" data-listing-word-count-sort="2885">
+<div class="g-col-1" data-index="9" data-categories="RGF0YSUyMFNjaWVuY2UlMkNSZWdyZXNzaW9u" data-listing-date-sort="1784678400000" data-listing-file-modified-sort="1797478759759" data-listing-date-modified-sort="NaN" data-listing-reading-time-sort="15" data-listing-word-count-sort="2885">
 <a href="./apps/l1-vs-l2-regression/index.html" class="quarto-grid-link no-external-icon">
 <div class="quarto-grid-item card h-100 card-left">
 <p class="card-img-top">
@@ -1489,7 +1526,7 @@ L1 vs.&nbsp;L2 Regression
 </div>
 </div></a>
 </div>
-<div class="g-col-1" data-index="9" data-categories="RGF0YSUyMFNjaWVuY2UlMkNSZWdyZXNzaW9u" data-listing-date-sort="1784246400000" data-listing-file-modified-sort="1797458712296" data-listing-date-modified-sort="NaN" data-listing-reading-time-sort="20" data-listing-word-count-sort="3911">
+<div class="g-col-1" data-index="10" data-categories="RGF0YSUyMFNjaWVuY2UlMkNSZWdyZXNzaW9u" data-listing-date-sort="1784246400000" data-listing-file-modified-sort="1797478759761" data-listing-date-modified-sort="NaN" data-listing-reading-time-sort="20" data-listing-word-count-sort="3911">
 <a href="./apps/polynomial-fits/index.html" class="quarto-grid-link no-external-icon">
 <div class="quarto-grid-item card h-100 card-left">
 <p class="card-img-top">
@@ -1512,7 +1549,7 @@ Polynomial Fits
 </div>
 </div></a>
 </div>
-<div class="g-col-1" data-index="10" data-categories="Q29tcHV0YXRpb25hbCUyME1hdGglMkNJbnRlZ3JhdGlvbiUyQ0ludGVycG9sYXRpb24lMkNFcnJvciUyMEFuYWx5c2lz" data-listing-date-sort="1783900800000" data-listing-file-modified-sort="1797458712289" data-listing-date-modified-sort="NaN" data-listing-reading-time-sort="21" data-listing-word-count-sort="4086">
+<div class="g-col-1" data-index="11" data-categories="Q29tcHV0YXRpb25hbCUyME1hdGglMkNJbnRlZ3JhdGlvbiUyQ0ludGVycG9sYXRpb24lMkNFcnJvciUyMEFuYWx5c2lz" data-listing-date-sort="1783900800000" data-listing-file-modified-sort="1797478759752" data-listing-date-modified-sort="NaN" data-listing-reading-time-sort="21" data-listing-word-count-sort="4086">
 <a href="./apps/adaptive-integration/index.html" class="quarto-grid-link no-external-icon">
 <div class="quarto-grid-item card h-100 card-left">
 <p class="card-img-top">
@@ -1539,7 +1576,7 @@ Adaptive Integration
 </div>
 </div></a>
 </div>
-<div class="g-col-1" data-index="11" data-categories="Q29tcHV0YXRpb25hbCUyME1hdGglMkNFcnJvciUyMEFuYWx5c2lz" data-listing-date-sort="1783900800000" data-listing-file-modified-sort="1797458712289" data-listing-date-modified-sort="NaN" data-listing-reading-time-sort="19" data-listing-word-count-sort="3621">
+<div class="g-col-1" data-index="12" data-categories="Q29tcHV0YXRpb25hbCUyME1hdGglMkNFcnJvciUyMEFuYWx5c2lz" data-listing-date-sort="1783900800000" data-listing-file-modified-sort="1797478759753" data-listing-date-modified-sort="NaN" data-listing-reading-time-sort="19" data-listing-word-count-sort="3621">
 <a href="./apps/adaptive-ode-methods/index.html" class="quarto-grid-link no-external-icon">
 <div class="quarto-grid-item card h-100 card-left">
 <p class="card-img-top">
@@ -1562,7 +1599,7 @@ Adaptive Methods for ODEs
 </div>
 </div></a>
 </div>
-<div class="g-col-1" data-index="12" data-categories="Q29tcHV0YXRpb25hbCUyME1hdGglMkNFcnJvciUyMEFuYWx5c2lz" data-listing-date-sort="1783900800000" data-listing-file-modified-sort="1797458712290" data-listing-date-modified-sort="NaN" data-listing-reading-time-sort="27" data-listing-word-count-sort="5393">
+<div class="g-col-1" data-index="13" data-categories="Q29tcHV0YXRpb25hbCUyME1hdGglMkNFcnJvciUyMEFuYWx5c2lz" data-listing-date-sort="1783900800000" data-listing-file-modified-sort="1797478759754" data-listing-date-modified-sort="NaN" data-listing-reading-time-sort="27" data-listing-word-count-sort="5393">
 <a href="./apps/butcher-tableau/index.html" class="quarto-grid-link no-external-icon">
 <div class="quarto-grid-item card h-100 card-left">
 <p class="card-img-top">
@@ -1585,7 +1622,7 @@ Butcher Tableau Explorer
 </div>
 </div></a>
 </div>
-<div class="g-col-1" data-index="13" data-categories="Q29tcHV0YXRpb25hbCUyME1hdGglMkNFcnJvciUyMEFuYWx5c2lz" data-listing-date-sort="1783900800000" data-listing-file-modified-sort="1797458712292" data-listing-date-modified-sort="NaN" data-listing-reading-time-sort="19" data-listing-word-count-sort="3671">
+<div class="g-col-1" data-index="14" data-categories="Q29tcHV0YXRpb25hbCUyME1hdGglMkNFcnJvciUyMEFuYWx5c2lz" data-listing-date-sort="1783900800000" data-listing-file-modified-sort="1797478759757" data-listing-date-modified-sort="NaN" data-listing-reading-time-sort="19" data-listing-word-count-sort="3671">
 <a href="./apps/explicit-ode-methods/index.html" class="quarto-grid-link no-external-icon">
 <div class="quarto-grid-item card h-100 card-left">
 <p class="card-img-top">
@@ -1608,7 +1645,7 @@ Explicit Methods for ODEs
 </div>
 </div></a>
 </div>
-<div class="g-col-1" data-index="14" data-categories="Q29tcHV0YXRpb25hbCUyME1hdGglMkNFcnJvciUyMEFuYWx5c2lz" data-listing-date-sort="1783900800000" data-listing-file-modified-sort="1797458712294" data-listing-date-modified-sort="NaN" data-listing-reading-time-sort="16" data-listing-word-count-sort="3016">
+<div class="g-col-1" data-index="15" data-categories="Q29tcHV0YXRpb25hbCUyME1hdGglMkNFcnJvciUyMEFuYWx5c2lz" data-listing-date-sort="1783900800000" data-listing-file-modified-sort="1797478759759" data-listing-date-modified-sort="NaN" data-listing-reading-time-sort="16" data-listing-word-count-sort="3016">
 <a href="./apps/implicit-ode-methods/index.html" class="quarto-grid-link no-external-icon">
 <div class="quarto-grid-item card h-100 card-left">
 <p class="card-img-top">
@@ -1631,7 +1668,7 @@ Implicit Methods for ODEs
 </div>
 </div></a>
 </div>
-<div class="g-col-1" data-index="15" data-categories="Q29tcHV0YXRpb25hbCUyME1hdGglMkNJbnRlZ3JhdGlvbiUyQ0ludGVycG9sYXRpb24lMkNFcnJvciUyMEFuYWx5c2lz" data-listing-date-sort="1783900800000" data-listing-file-modified-sort="1797458712295" data-listing-date-modified-sort="NaN" data-listing-reading-time-sort="22" data-listing-word-count-sort="4294">
+<div class="g-col-1" data-index="16" data-categories="Q29tcHV0YXRpb25hbCUyME1hdGglMkNJbnRlZ3JhdGlvbiUyQ0ludGVycG9sYXRpb24lMkNFcnJvciUyMEFuYWx5c2lz" data-listing-date-sort="1783900800000" data-listing-file-modified-sort="1797478759760" data-listing-date-modified-sort="NaN" data-listing-reading-time-sort="22" data-listing-word-count-sort="4294">
 <a href="./apps/numerical-integration/index.html" class="quarto-grid-link no-external-icon">
 <div class="quarto-grid-item card h-100 card-left">
 <p class="card-img-top">
@@ -1658,7 +1695,7 @@ Numerical Integration
 </div>
 </div></a>
 </div>
-<div class="g-col-1" data-index="16" data-categories="Q29tcHV0YXRpb25hbCUyME1hdGglMkNJbnRlcnBvbGF0aW9uJTJDUGFyYW1ldHJpYyUyMEN1cnZlcw==" data-listing-date-sort="1783900800000" data-listing-file-modified-sort="1797458712296" data-listing-date-modified-sort="NaN" data-listing-reading-time-sort="27" data-listing-word-count-sort="5298">
+<div class="g-col-1" data-index="17" data-categories="Q29tcHV0YXRpb25hbCUyME1hdGglMkNJbnRlcnBvbGF0aW9uJTJDUGFyYW1ldHJpYyUyMEN1cnZlcw==" data-listing-date-sort="1783900800000" data-listing-file-modified-sort="1797478759762" data-listing-date-modified-sort="NaN" data-listing-reading-time-sort="27" data-listing-word-count-sort="5298">
 <a href="./apps/polynomial-interpolation/index.html" class="quarto-grid-link no-external-icon">
 <div class="quarto-grid-item card h-100 card-left">
 <p class="card-img-top">
@@ -1683,11 +1720,11 @@ Polynomial Interpolation
 </div>
 </div></a>
 </div>
-<div class="g-col-1" data-index="17" data-categories="Q29tcHV0YXRpb25hbCUyME1hdGglMkNDb252ZXJnZW5jZQ==" data-listing-date-sort="1782345600000" data-listing-file-modified-sort="1797458712290" data-listing-date-modified-sort="NaN" data-listing-reading-time-sort="19" data-listing-word-count-sort="3650">
+<div class="g-col-1" data-index="18" data-categories="Q29tcHV0YXRpb25hbCUyME1hdGglMkNDb252ZXJnZW5jZQ==" data-listing-date-sort="1782345600000" data-listing-file-modified-sort="1797478759754" data-listing-date-modified-sort="NaN" data-listing-reading-time-sort="19" data-listing-word-count-sort="3650">
 <a href="./apps/bisection-method/index.html" class="quarto-grid-link no-external-icon">
 <div class="quarto-grid-item card h-100 card-left">
 <p class="card-img-top">
-<img loading="lazy" src="./apps/bisection-method/bisection-method.png" class="thumbnail-image card-img" style="height: 160px;">
+<img loading="lazy" data-src="./apps/bisection-method/bisection-method.png" class="thumbnail-image card-img" style="height: 160px;">
 </p>
 <div class="card-body post-contents">
 <h5 class="no-anchor card-title listing-title">
@@ -1706,7 +1743,7 @@ Bisection Method
 </div>
 </div></a>
 </div>
-<div class="g-col-1" data-index="18" data-categories="Q29tcHV0YXRpb25hbCUyME1hdGglMkNDb252ZXJnZW5jZQ==" data-listing-date-sort="1782345600000" data-listing-file-modified-sort="1797458712293" data-listing-date-modified-sort="NaN" data-listing-reading-time-sort="15" data-listing-word-count-sort="2850">
+<div class="g-col-1" data-index="19" data-categories="Q29tcHV0YXRpb25hbCUyME1hdGglMkNDb252ZXJnZW5jZQ==" data-listing-date-sort="1782345600000" data-listing-file-modified-sort="1797478759758" data-listing-date-modified-sort="NaN" data-listing-reading-time-sort="15" data-listing-word-count-sort="2850">
 <a href="./apps/fixed-point-iteration/index.html" class="quarto-grid-link no-external-icon">
 <div class="quarto-grid-item card h-100 card-left">
 <p class="card-img-top">
@@ -1729,7 +1766,7 @@ Fixed Point Iteration
 </div>
 </div></a>
 </div>
-<div class="g-col-1" data-index="19" data-categories="Q29tcHV0YXRpb25hbCUyME1hdGglMkNDb252ZXJnZW5jZQ==" data-listing-date-sort="1782345600000" data-listing-file-modified-sort="1797458712294" data-listing-date-modified-sort="NaN" data-listing-reading-time-sort="20" data-listing-word-count-sort="3861">
+<div class="g-col-1" data-index="20" data-categories="Q29tcHV0YXRpb25hbCUyME1hdGglMkNDb252ZXJnZW5jZQ==" data-listing-date-sort="1782345600000" data-listing-file-modified-sort="1797478759760" data-listing-date-modified-sort="NaN" data-listing-reading-time-sort="20" data-listing-word-count-sort="3861">
 <a href="./apps/newton-method/index.html" class="quarto-grid-link no-external-icon">
 <div class="quarto-grid-item card h-100 card-left">
 <p class="card-img-top">
@@ -1752,7 +1789,7 @@ Newton’s Method
 </div>
 </div></a>
 </div>
-<div class="g-col-1" data-index="20" data-categories="Q29tcHV0YXRpb25hbCUyME1hdGglMkNDb252ZXJnZW5jZSUyQ0ludGVycG9sYXRpb24=" data-listing-date-sort="1782345600000" data-listing-file-modified-sort="1797458712299" data-listing-date-modified-sort="NaN" data-listing-reading-time-sort="23" data-listing-word-count-sort="4473">
+<div class="g-col-1" data-index="21" data-categories="Q29tcHV0YXRpb25hbCUyME1hdGglMkNDb252ZXJnZW5jZSUyQ0ludGVycG9sYXRpb24=" data-listing-date-sort="1782345600000" data-listing-file-modified-sort="1797478759767" data-listing-date-modified-sort="NaN" data-listing-reading-time-sort="23" data-listing-word-count-sort="4473">
 <a href="./apps/secant-method/index.html" class="quarto-grid-link no-external-icon">
 <div class="quarto-grid-item card h-100 card-left">
 <p class="card-img-top">
@@ -1777,7 +1814,7 @@ Secant Method
 </div>
 </div></a>
 </div>
-<div class="g-col-1" data-index="21" data-categories="RGlzY3JldGUlMjBNYXRoJTJDVmlzdWFsJTIwUHJvb2YlMkNHZW9tZXRyeQ==" data-listing-date-sort="1748131200000" data-listing-file-modified-sort="1797458712300" data-listing-date-modified-sort="NaN" data-listing-reading-time-sort="13" data-listing-word-count-sort="2517">
+<div class="g-col-1" data-index="22" data-categories="RGlzY3JldGUlMjBNYXRoJTJDVmlzdWFsJTIwUHJvb2YlMkNHZW9tZXRyeQ==" data-listing-date-sort="1748131200000" data-listing-file-modified-sort="1797478759768" data-listing-date-modified-sort="NaN" data-listing-reading-time-sort="13" data-listing-word-count-sort="2554">
 <a href="./apps/sperners-lemma-geometric-proof/index.html" class="quarto-grid-link no-external-icon">
 <div class="quarto-grid-item card h-100 card-left">
 <p class="card-img-top">
@@ -1802,7 +1839,7 @@ Sperner’s Lemma - Geometric Proof
 </div>
 </div></a>
 </div>
-<div class="g-col-1" data-index="22" data-categories="RGlzY3JldGUlMjBNYXRoJTJDVmlzdWFsJTIwUHJvb2YlMkNDb21iaW5hdG9yaWNz" data-listing-date-sort="1747353600000" data-listing-file-modified-sort="1797458712300" data-listing-date-modified-sort="NaN" data-listing-reading-time-sort="19" data-listing-word-count-sort="3698">
+<div class="g-col-1" data-index="23" data-categories="RGlzY3JldGUlMjBNYXRoJTJDVmlzdWFsJTIwUHJvb2YlMkNDb21iaW5hdG9yaWNz" data-listing-date-sort="1747353600000" data-listing-file-modified-sort="1797478759767" data-listing-date-modified-sort="NaN" data-listing-reading-time-sort="18" data-listing-word-count-sort="3515">
 <a href="./apps/sperners-lemma-combinatorial-proof/index.html" class="quarto-grid-link no-external-icon">
 <div class="quarto-grid-item card h-100 card-left">
 <p class="card-img-top">
@@ -1827,7 +1864,7 @@ Sperner’s Lemma - Combinatorial Proof
 </div>
 </div></a>
 </div>
-<div class="g-col-1" data-index="23" data-categories="RGlzY3JldGUlMjBNYXRoJTJDQ29tYmluYXRvcmljcw==" data-listing-date-sort="1747180800000" data-listing-file-modified-sort="1797458712301" data-listing-date-modified-sort="NaN" data-listing-reading-time-sort="6" data-listing-word-count-sort="1122">
+<div class="g-col-1" data-index="24" data-categories="RGlzY3JldGUlMjBNYXRoJTJDQ29tYmluYXRvcmljcw==" data-listing-date-sort="1747180800000" data-listing-file-modified-sort="1797478759769" data-listing-date-modified-sort="NaN" data-listing-reading-time-sort="6" data-listing-word-count-sort="1117">
 <a href="./apps/sperners-lemma-statement/index.html" class="quarto-grid-link no-external-icon">
 <div class="quarto-grid-item card h-100 card-left">
 <p class="card-img-top">
@@ -1850,7 +1887,7 @@ Sperner’s Lemma - Statement
 </div>
 </div></a>
 </div>
-<div class="g-col-1" data-index="24" data-categories="RGlzY3JldGUlMjBNYXRoJTJDR2VvbWV0cnk=" data-listing-date-sort="1746921600000" data-listing-file-modified-sort="1797458712289" data-listing-date-modified-sort="NaN" data-listing-reading-time-sort="7" data-listing-word-count-sort="1339">
+<div class="g-col-1" data-index="25" data-categories="RGlzY3JldGUlMjBNYXRoJTJDR2VvbWV0cnk=" data-listing-date-sort="1746921600000" data-listing-file-modified-sort="1797478759753" data-listing-date-modified-sort="NaN" data-listing-reading-time-sort="7" data-listing-word-count-sort="1339">
 <a href="./apps/barycentric-coordinates/index.html" class="quarto-grid-link no-external-icon">
 <div class="quarto-grid-item card h-100 card-left">
 <p class="card-img-top">

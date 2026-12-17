@@ -5,6 +5,7 @@ description: "Prove Sperner's Lemma by computing the degree of a simplicial map.
 date: 2026-12-16
 order: 5
 toc: true
+image: sperners-lemma-homological-proof.png
 categories:
   - Discrete Math
   - Visual Proof
@@ -44,8 +45,7 @@ corners = ({
   blue: {x: 0.5, y: Math.sqrt(3) / 2}
 })
 
-// The oriented edges of the target's boundary: edge k runs from color k to
-// color k + 1 (mod 3).
+// The colors in counterclockwise order, and each one's place in it.
 colorNames = ["red", "green", "blue"]
 colorIndex = ({red: 0, green: 1, blue: 2})
 
@@ -347,14 +347,14 @@ function plotPullback(complex, shade, pre, colors) {
 ```
 
 
-Because of my background in algebraic geometry, the following proof of [Sperner's lemma](../sperners-lemma-statement/index.qmd) is the one that comes most natural to me. But as I was creating the app, I discovered to my surprise, that this proof connects both the [combinatorial proof](../sperners-lemma-combinatorial-proof/index.qmd) and the [geometric proof](../sperners-lemma-geometric-proof/index.qmd).
+Because of my background in algebraic topology, the following proof of [Sperner's lemma](../sperners-lemma-statement/index.qmd) is the one that comes most naturally to me. But as I was creating the app, I discovered, to my surprise, that this proof connects both the [combinatorial proof](../sperners-lemma-combinatorial-proof/index.qmd) and the [geometric proof](../sperners-lemma-geometric-proof/index.qmd).
 
 ## The coloring is a simplicial map
 
-Consider a triangulation $K$ of a triangle, and let $\varphi$ be a coloring of its vertices with
+Consider a triangulation $K$ of a triangle $\Delta$ with corners $R$, $G$, $B$ in counterclockwise order, and let $\varphi$ be a coloring of the vertices of $K$ with
 <span class="vm-swatch vm-swatch-alt">red</span>,
 <span class="vm-swatch vm-swatch-ok">green</span> and
-<span class="vm-swatch vm-swatch-fn">blue</span>. We can think of $\varphi$ as a map from the set of vertices of $K$ to the vertices of a simplex $\Delta$ with vertices $R$, $G$, $B$.
+<span class="vm-swatch vm-swatch-fn">blue</span>. We can think of $\varphi$ as a map from the set of vertices of $K$ to the three corners of $\Delta$.
 
 <div class="vm-app" id="coloring">
 
@@ -426,7 +426,7 @@ colorComplex = {
 }
 ```
 
-Now extend the map to the entire triangle linearly. This extends $\varphi$ to a simplicial map $\varphi \colon K \to \Delta$, as shown below. In the app, every point of $\Delta$ has its own color, a blend of the three corner colors, and every point of $K$ is painted with the color of the point $\varphi$ sends it to.
+Now extend the map linearly on each small triangle. This extends $\varphi$ to a simplicial map $\varphi \colon K \to \Delta$, as shown below. The controls of the first figure set the coloring of both. In the app, every point of $\Delta$ has its own color, a blend of the three corner colors, and every point of $K$ is painted with the color of the point $\varphi$ sends it to.
 
 <div class="vm-app" id="map">
 
@@ -462,6 +462,11 @@ viewof mapPoint = {
   circle.setAttribute("fill", chartColors.halo)
   circle.setAttribute("stroke", chartColors.ink)
   circle.setAttribute("stroke-width", "4")
+  // An unpainted disc around p, so a finger has something to take hold of.
+  const grip = document.createElementNS(svgNS, "circle")
+  grip.setAttribute("r", "60")
+  grip.setAttribute("fill", "none")
+  grip.setAttribute("pointer-events", "all")
   const letter = document.createElementNS(svgNS, "text")
   letter.textContent = "p"
   letter.setAttribute("text-anchor", "middle")
@@ -470,13 +475,15 @@ viewof mapPoint = {
   letter.setAttribute("font-style", "italic")
   letter.setAttribute("fill", chartColors.ink)
   marker.setAttribute("class", "sperner-point")
-  marker.append(circle, letter)
+  // A touch that starts on p drags it; one that starts anywhere else in the
+  // panel scrolls the page.
+  marker.style.touchAction = "none"
+  marker.append(grip, circle, letter)
   plot.append(marker)
 
   plot.setAttribute("tabindex", "0")
   plot.setAttribute("role", "application")
   plot.setAttribute("aria-label", "The target triangle. Drag the point p, or move it with the arrow keys.")
-  plot.style.touchAction = "none"
   plot.style.cursor = "grab"
 
   const root = html`<div class="vm-figure-row">
@@ -526,6 +533,10 @@ viewof mapPoint = {
 
   let dragging = false
   plot.addEventListener("pointerdown", event => {
+    // A mouse can press anywhere to bring p there. A finger has to start on
+    // p: elsewhere it may be the start of a scroll, and a tap is the click
+    // below.
+    if (event.pointerType === "touch" && !marker.contains(event.target)) return
     dragging = true
     plot.setPointerCapture(event.pointerId)
     plot.style.cursor = "grabbing"
@@ -535,6 +546,7 @@ viewof mapPoint = {
   const release = () => { dragging = false; plot.style.cursor = "grab" }
   plot.addEventListener("pointerup", release)
   plot.addEventListener("pointercancel", release)
+  plot.addEventListener("click", fromPointer)
   plot.addEventListener("keydown", event => {
     const step = {ArrowLeft: [-0.02, 0], ArrowRight: [0.02, 0], ArrowUp: [0, 0.02], ArrowDown: [0, -0.02]}[event.key]
     if (!step) return
@@ -582,7 +594,7 @@ In the app above, drag the point $p$ to see its inverse image: the points of $K$
 
 The inverse image is a set of paths. A path crosses only the edges of $K$ with one red and one green end, which are the doors of the [combinatorial proof](../sperners-lemma-combinatorial-proof/index.qmd), and it passes through the `RRG` and `RGG` triangles, which are the rooms with two doors. A path can end in only two ways: at a door on the boundary of $K$, or at an `RGB` triangle, which is a room with one door. So the paths are the walks of the combinatorial proof.
 
-Every path has two ends, so the number of boundary doors plus the number of `RGB` triangles is even. Under Sperner's condition the number of boundary doors is odd, so the number of `RGB` triangles is odd too.
+Every path has two ends or none, so the number of boundary doors plus the number of `RGB` triangles is even. Under Sperner's condition the number of boundary doors is odd, so the number of `RGB` triangles is odd too.
 
 ## The degree of $\varphi$
 
@@ -614,17 +626,17 @@ To find $d$, compute $\varphi_*[K]$ one triangle at a time. A triangle $\sigma$ 
 - Its vertices, read counterclockwise, are colored $R$, $B$, $G$ in this cyclic order. Then $\varphi$ maps $\sigma$ onto $\Delta$ and flips it over: $\varphi_\#(\sigma) = -\Delta$. Call $\sigma$ a negative `RGB` triangle.
 - Two of its vertices have the same color. Then $\varphi$ collapses $\sigma$ onto an edge or a corner of $\Delta$: $\varphi_\#(\sigma) = 0$.
 
-Adding up over all the triangles of $K$,
+Let $n_+$ and $n_-$ be the numbers of positive and negative `RGB` triangles. Adding up over all the triangles of $K$,
 \begin{align*}
-\varphi_*[K] = \sum_\sigma \varphi_\#(\sigma) = \big( \#\{\text{positive } \texttt{RGB} \text{ triangles}\} - \#\{\text{negative } \texttt{RGB} \text{ triangles}\} \big) \cdot [\Delta].
+\varphi_*[K] = \sum_\sigma \varphi_\#(\sigma) = (n_+ - n_-) \cdot [\Delta].
 \end{align*}
 
 ::: {#thm-degree}
 ## The degree counts rainbow triangles
 
-For every coloring of the vertices of $K$,
+For every coloring of the vertices of $K$, the degree of $\varphi$ is the number of positive `RGB` triangles minus the number of negative ones:
 \begin{align*}
-d = \#\{\text{positive } \texttt{RGB} \text{ triangles}\} - \#\{\text{negative } \texttt{RGB} \text{ triangles}\}.
+d = n_+ - n_-.
 \end{align*}
 :::
 
@@ -648,26 +660,24 @@ The degree of $\varphi$ is the degree of its restriction to the boundary, a map 
 
 This is the same problem one dimension down, and we compute it the same way. The circle $\partial \Delta$ has no $2$-chains, so the equation holds for the cycles themselves:
 \begin{align*}
-\varphi_\#[\partial K] = d \cdot [R, G] + d \cdot [G, B] + d \cdot [B, R].
+\varphi_\#[\partial K] = d \cdot \big( [R, G] + [G, B] + [B, R] \big).
 \end{align*}
-So $d$ is the coefficient of each of the three edges of $\Delta$ on the left side. A boundary edge of $K$ whose ends, read counterclockwise, are colored $R$ then $G$ contributes $[R, G]$, one colored $G$ then $R$ contributes $-[R, G]$, and no other edge contributes to the coefficient of $[R, G]$. The same holds for $[G, B]$ and $[B, R]$. With @thm-degree:
+So $d$ is the coefficient of each of the three edges of $\Delta$ on the left side. A boundary edge of $K$ whose ends, read counterclockwise, are colored $R$ then $G$ contributes $[R, G]$, one colored $G$ then $R$ contributes $-[R, G]$, and no other edge contributes to the coefficient of $[R, G]$. The same holds for $[G, B]$ and $[B, R]$.
+
+Let $e_{RG}$ be the number of boundary edges colored $R$ then $G$ minus the number colored $G$ then $R$, each boundary edge read counterclockwise, and define $e_{GB}$ and $e_{BR}$ in the same way. With @thm-degree:
 
 ::: {#thm-boundary}
 ## Rainbow triangles count boundary edges
 
 For every coloring of the vertices of $K$,
 \begin{align*}
-\#\{\text{positive } \texttt{RGB}\} - \#\{\text{negative } \texttt{RGB}\}
-&= \#\{\text{boundary edges } R \to G\} - \#\{\text{boundary edges } G \to R\} \\
-&= \#\{\text{boundary edges } G \to B\} - \#\{\text{boundary edges } B \to G\} \\
-&= \#\{\text{boundary edges } B \to R\} - \#\{\text{boundary edges } R \to B\},
+n_+ - n_- = e_{RG} = e_{GB} = e_{BR}.
 \end{align*}
-each boundary edge read counterclockwise.
 :::
 
 In particular the three counts on the boundary are equal.
 
-This is nothing but Sperner's lemma in dimension $1$. It is not hard to show that under Sperner's condition this number is $1$.
+Under Sperner's condition every boundary edge with one red and one green end is on the side of $K$ from $R$ to $G$, so $e_{RG}$ is a count along that one side. Finding it is Sperner's lemma in dimension $1$.
 
 ::: {.callout-tip title="Exercise"}
 Show that in a row of vertices colored $R$ or $G$, starting with $R$ and ending with $G$,
@@ -768,20 +778,20 @@ sideEdges = {
 }
 ```
 
-By the exercise, all four numbers are $1$ under Sperner's condition. This is the strong form of Sperner's lemma from the geometric proof:
+By the exercise, $e_{RG} = 1$ under Sperner's condition, and so $n_+ - n_- = 1$. This is the strong form of Sperner's lemma from the geometric proof:
 
 ::: {#cor-sperner-strong}
 ## Sperner's lemma, strong form
 
-If the coloring satisfies Sperner's condition, then
+If the coloring satisfies Sperner's condition, then the number of positive `RGB` triangles is one more than the number of negative ones:
 \begin{align*}
-\#\{\text{positive } \texttt{RGB} \text{ triangles}\} = \#\{\text{negative } \texttt{RGB} \text{ triangles}\} + 1.
+n_+ = n_- + 1.
 \end{align*}
 :::
 
 This is an induction on the dimension: the connecting homomorphism turns Sperner's lemma for the triangle into Sperner's lemma for one of its sides. The same step takes dimension $n$ to dimension $n - 1$.
 
-Mod $2$, @thm-boundary is the path count of the [combinatorial proof](#connection-to-the-combinatorial-proof): the number of `RGB` triangles has the parity of the number of boundary doors. It also answers the question at the end of the [geometric proof](../sperners-lemma-geometric-proof/index.qmd). If the number of boundary `RG` edges is odd, then so is the number of `RGB` triangles; Sperner's condition is not needed.
+Mod $2$, @thm-boundary is the path count of the [combinatorial proof](#connection-to-the-combinatorial-proof): the number of `RGB` triangles has the parity of the number of boundary doors. It also says more than the question at the end of the [geometric proof](../sperners-lemma-geometric-proof/index.qmd) asks for: without Sperner's condition, $n_+ - n_-$ is still the signed count $e_{RG}$ of the boundary `RG` edges, and so it is odd whenever their number is odd.
 
 ## Second proof: a homotopy
 
@@ -789,7 +799,7 @@ The [geometric proof](../sperners-lemma-geometric-proof/index.qmd) moves each ve
 \begin{align*}
 \varphi_t(x) = (1 - t) \cdot x + t \cdot \varphi(x).
 \end{align*}
-This is a homotopy from the identity to $\varphi$. Under Sperner's condition it maps $\partial \Delta$ into $\partial \Delta$ at every time $t$, so it is a homotopy of maps of pairs, and $\varphi$ has the degree of the identity: $d = 1$.
+Both $x$ and $\varphi(x)$ are points of $\Delta$, because $K$ triangulates $\Delta$. This is a homotopy from the identity to $\varphi$. Under Sperner's condition it maps $\partial \Delta$ into $\partial \Delta$ at every time $t$, so it is a homotopy of maps of pairs, and $\varphi$ has the degree of the identity: $d = 1$.
 
 The signed area that the geometric proof follows is $\deg(\varphi_t) \cdot |\Delta|$, so it does not change with $t$. Without Sperner's condition the image of the boundary, drawn in bold, leaves $\partial \Delta$; then $\varphi_t$ is not a map of pairs, and the signed area changes.
 

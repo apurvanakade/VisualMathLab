@@ -689,51 +689,33 @@ iteratesPlot = {
 ```
 
 ```{ojs}
-// convergencePlot draws log₁₀|eₙ₊₁| vs log₁₀|eₙ| (successive step sizes,
-// eₙ = |xₙ₊₁ − xₙ|) for both methods on one chart, each with its own linear
-// regression line, for the entire run. Both methods converge superlinearly
-// for a simple root: the secant method with order φ = (1+√5)/2 ≈ 1.618 (the
-// golden ratio), inverse quadratic interpolation with order ≈ 1.839 — both
-// slower than Newton's quadratic order but without needing a derivative.
-// This log-log successive-error plot is the standard diagnostic: its slope
-// estimates the order of convergence p directly.
+// convergencePlot draws |eₙ₊₁| against |eₙ| on log axes (successive step
+// sizes, eₙ = |xₙ₊₁ − xₙ|) for both methods on one chart, each with the
+// line fitted to it, for the entire run. Both methods converge
+// superlinearly for a simple root: the secant method with order
+// φ = (1+√5)/2 ≈ 1.618 (the golden ratio), inverse quadratic interpolation
+// with order ≈ 1.839 — both slower than Newton's quadratic order but
+// without needing a derivative. This log-log successive-error plot is the
+// standard diagnostic: its slope estimates the order of convergence p
+// directly.
+//
+// The fit is VM.numerical.orderFromSuccessiveErrors; the chart and its key
+// are VM.plotting.convergencePlot. The key names each method, with its
+// fitted order when the run has one.
 convergencePlot = {
-  const marks = []
-  const colorDomain = [], colorRange = []
-  // legendDomain/legendRange name each method with its fitted order; the
-  // dots share their method's color, so they need no legend entry of their own.
-  const legendDomain = [], legendRange = []
-
+  const series = []
   for (const run of comparison) {
-    const {points: logRows, fit} = VM.numerical.orderFromSuccessiveErrors(run.rows, "error", "xNext")
-
-    let name = run.label
-    if (fit) {
-      name = `${run.label}: order ≈ ${fit.slope.toFixed(2)}`
-      marks.push(Plot.line(
-        [{x: fit.xlo, y: fit.slope * fit.xlo + fit.intercept}, {x: fit.xhi, y: fit.slope * fit.xhi + fit.intercept}],
-        {x: "x", y: "y", stroke: () => name, strokeDasharray: "6,4"}
-      ))
-    }
-    marks.push(Plot.dot(logRows, {x: "x", y: "y", fill: () => name, r: 4}))
-    colorDomain.push(name)
-    colorRange.push(run.color)
-    legendDomain.push(name)
-    legendRange.push(run.color)
+    const {points, fit, order} = VM.numerical.orderFromSuccessiveErrors(run.rows, "error", "xNext")
+    let label = run.label
+    if (fit) label = `${run.label}: order ≈ ${order.toFixed(2)}`
+    series.push({label, color: run.color, kind: "scatter", logPoints: points, fit})
   }
-
-  const chart = Plot.plot({
-    width: 340, height: 300, marginLeft: 46,
-    x: {label: "log₁₀|eₙ|"},
-    y: {label: "log₁₀|eₙ₊₁|"},
-    color: {domain: colorDomain, range: colorRange},
-    marks
+  return VM.plotting.convergencePlot(Plot, {
+    series,
+    x: {label: "|eₙ|"},
+    y: {label: "|eₙ₊₁|"},
+    width: 340, marginRight: 20
   })
-
-  const container = document.createElement("div")
-  container.append(chart)
-  container.append(Plot.legend({color: {domain: legendDomain, range: legendRange}}))
-  return container
 }
 ```
 

@@ -434,7 +434,7 @@ iteratesPlot = {
   const points = []
   for (const r of result.rows) if (Number.isFinite(r.x)) points.push({n: r.i, x: r.x})
   return Plot.plot(VM.plotting.plotOptions({
-    height: 260,
+    width: 340, height: 300,
     x: {label: "n"},
     y: {label: "xₙ"},
     marks: [Plot.line(points, {x: "n", y: "x", stroke: chartColors.fn}), Plot.dot(points, {x: "n", y: "x", fill: chartColors.fn})]
@@ -443,21 +443,22 @@ iteratesPlot = {
 ```
 
 ```{ojs}
-// TODO: error against n on a log scale, with the least-squares slope as the
-// observed convergence rate (convergenceFit, from method.js).
+// TODO: error against n on a log axis, with the least-squares line whose
+// slope is the observed convergence rate (convergenceFit, from method.js).
+// VM.plotting.convergencePlot draws the chart and the key under it. For a
+// method whose order is read off a log-log plot, see
+// apps/numerical-integration/ (error against n) and apps/newton-method/
+// (each error against the one before).
 convergencePlot = {
-  const {points, fit} = convergenceFit(result.rows)
-  const marks = [Plot.line(points, {x: "n", y: "error", stroke: chartColors.alt}), Plot.dot(points, {x: "n", y: "error", fill: chartColors.alt})]
-  if (fit) {
-    marks.push(Plot.line([{n: fit.xlo, error: 10 ** (fit.slope * fit.xlo + fit.intercept)}, {n: fit.xhi, error: 10 ** (fit.slope * fit.xhi + fit.intercept)}],
-      {x: "n", y: "error", stroke: chartColors.muted, strokeDasharray: "4 3"}))
-  }
-  return Plot.plot(VM.plotting.plotOptions({
-    height: 260,
-    x: {label: "n"},
-    y: {label: "|xₙ₊₁ − xₙ|", type: "log"},
-    marks
-  }))
+  const {points, fit, slope} = convergenceFit(result.rows)
+  let label
+  if (fit) label = `slope ≈ ${slope.toFixed(2)}`
+  return VM.plotting.convergencePlot(Plot, {
+    series: [{label, color: chartColors.alt, fitColor: chartColors.accent2, kind: "scatter", points, fit}],
+    x: {type: "linear", label: "n"},
+    y: {label: "|xₙ₊₁ − xₙ|"},
+    width: 340, marginRight: 20
+  })
 }
 ```
 

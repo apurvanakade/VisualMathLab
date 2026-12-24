@@ -41,11 +41,12 @@ export function iterate(g, x0, maxIterations) {
   return rows
 }
 
-// TODO: what the convergence plot shows and the number its legend reports.
+// TODO: what the convergence plot shows and the number its key reports.
 // Leave out errors at rounding level (exactly 0 here; otherwise below about
 // 1e-12 of the value's size): they sit on a floor and drag a fitted slope.
-// Returns {points, fit, slope}: log10 error against n, the least-squares
-// line through them (or null) and its slope (or NaN).
+// Returns {points, fit, slope}: the error at each n, the least-squares
+// line of log10 error on n (or null) and its slope (or NaN). The page hands
+// points and fit to VM.plotting.convergencePlot.
 export function convergenceFit(rows) {
   const VM = globalThis.VM
   const points = []

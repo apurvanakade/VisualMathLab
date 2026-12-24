@@ -74,11 +74,11 @@ export function bisect(f, a, b, maxIterations) {
   return rows
 }
 
-// The convergence plot's data: log₁₀|f(mₙ)| against n, and the slope the
-// legend reports. Returns {points, exactZeroRows, fit, slope}:
-//   points — {n, y: log10|f(mₙ)|} for every finite, nonzero residual
+// The convergence plot's data: |f(mₙ)| against n, and the slope its key
+// reports. Returns {points, exactZeroRows, fit, slope}:
+//   points — {n, error: |f(mₙ)|} for every finite, nonzero residual
 //   exactZeroRows — the rows whose midpoint is an exact root
-//   fit — VM.numerical.linearRegression over points (x = n), or null
+//   fit — VM.numerical.linearRegression of log₁₀ error on n, or null
 //   slope — fit.slope, or NaN without a fit
 export function convergenceFit(rows) {
   const VM = globalThis.VM
@@ -91,12 +91,12 @@ export function convergenceFit(rows) {
     if (r.fm === 0) {
       exactZeroRows.push(r)
     } else {
-      points.push({n: r.n, y: Math.log10(Math.abs(r.fm))})
+      points.push({n: r.n, error: Math.abs(r.fm)})
     }
   }
 
   const regressionPoints = []
-  for (const point of points) regressionPoints.push({x: point.n, y: point.y})
+  for (const point of points) regressionPoints.push({x: point.n, y: Math.log10(point.error)})
   const fit = VM.numerical.linearRegression(regressionPoints)
   let slope = NaN
   if (fit) slope = fit.slope

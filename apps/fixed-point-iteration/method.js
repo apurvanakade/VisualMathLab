@@ -68,22 +68,22 @@ export function iterate(g, x0, maxIterations) {
   return rows
 }
 
-// The convergence plot's data: log₁₀|xₙ − g(xₙ)| against n, and the slope
-// the legend reports. Returns {points, fit, slope}:
-//   points — {n, y: log10 error} for every finite, nonzero error
-//   fit — VM.numerical.linearRegression over points (x = n), or null
+// The convergence plot's data: |xₙ − g(xₙ)| against n, and the slope its
+// key reports. Returns {points, fit, slope}:
+//   points — {n, error} for every finite, nonzero error
+//   fit — VM.numerical.linearRegression of log₁₀ error on n, or null
 //   slope — fit.slope, or NaN without a fit
 export function convergenceFit(rows) {
   const VM = globalThis.VM
   const points = []
   for (const r of rows) {
     if (Number.isFinite(r.error) && r.error > 0) {
-      points.push({n: r.i, y: Math.log10(r.error)})
+      points.push({n: r.i, error: r.error})
     }
   }
 
   const regressionPoints = []
-  for (const point of points) regressionPoints.push({x: point.n, y: point.y})
+  for (const point of points) regressionPoints.push({x: point.n, y: Math.log10(point.error)})
   const fit = VM.numerical.linearRegression(regressionPoints)
   let slope = NaN
   if (fit) slope = fit.slope

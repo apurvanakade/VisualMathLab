@@ -150,7 +150,7 @@ Keep these cell names and shapes across method pages, and keep logic in small na
 | `result` | Runs the method on the committed inputs and returns `{rows, f, ...}`; `rows` is the full iteration history. With a `method.js`, it only parses the inputs and calls the method. |
 | `setup` | Derives what the plots share from `result`: the rows visible at the current step, axis ranges, a sampled curve for the function trace. |
 | `mainPlot` | The primary Plotly chart. A closure over `_plotDiv`, so one DOM node is reused across re-renders (`Plotly.react` after the first `Plotly.newPlot`). That is what preserves the reader's zoom/pan when the step slider moves. |
-| `iteratesPlot`, `convergencePlot` | Observable Plot charts over the entire run, in an **open** "Convergence plots" callout (`::: {.callout-note collapse="false" title="Convergence plots"}`): diagnostics worth seeing without a click. |
+| `iteratesPlot`, `convergencePlot` | Observable Plot charts over the entire run, in an **open** "Convergence plots" callout (`::: {.callout-note collapse="false" title="Convergence plots"}`): diagnostics worth seeing without a click. `convergencePlot` is drawn by `VM.plotting.convergencePlot` (see "The convergence plot"). |
 | `iterationTable` | A DOM table from `VM.ui.renderTable`, in a **collapsed** "Iteration table" callout (`collapse="true"`): raw per-row data, on demand. |
 
 - Flow: `Inputs.*` controls (function text, initial guess/endpoints, max iterations) → `result` → an `Inputs.range` step slider → `setup` → `mainPlot(setup)`. OJS reactivity re-runs everything downstream of a changed input.
@@ -168,7 +168,7 @@ A page whose convergence plot reports an order or slope has two colocated files.
 - **`method.test.js`** runs every example through `method.js` and asserts the order the plot reports: a number within a stated tolerance, "exact", or no fit at all.
   - It parses each formula with the page's own `VM.expressions.*`, loaded from the installed mathviz release by `scripts/load-vm.mjs`.
   - Each expectation says why that is the right number. Where it differs from the textbook order (a corner, a multiple root, a natural spline's end condition, a method still settling at these n), the comment says so.
-- **Why**: a convergence plot's legend is a claim about the math.
+- **Why**: a convergence plot's key is a claim about the math.
 - **Every fit that reports an order follows two rules**:
   1. drop errors at rounding level (below about `1e-12` times the size of the value);
   2. fit only the asymptotic part of the run.
@@ -178,7 +178,7 @@ A page whose convergence plot reports an order or slope has two colocated files.
   |---|---|
   | Error-vs-n: integration, interpolation, both ODE pages | `VM.numerical.orderFromErrorsVsN(rows, reference, errorKey)`: n ≥ max/2 |
   | Successive-error: Newton, secant | `VM.numerical.orderFromSuccessiveErrors(rows, "error", "xNext")`: the trailing run of shrinking errors |
-  | Slope: bisection, fixed-point, `_template` | `method.js`'s own `convergenceFit`, which decides the points the plot draws and the number its legend reports |
+  | Slope: bisection, fixed-point, `_template` | `method.js`'s own `convergenceFit`, which decides the points the plot draws and the number its key reports: `{points, fit, slope}`, with `points` as `{n, error}` rows and `fit` a `VM.numerical.linearRegression` of log₁₀ error on n |
 
   - The slope pages fit the whole run: their errors fall to exactly 0 at rounding level, which they already skip. Bisection's and fixed-point's tests pin the slope at a large Max.
 - An example whose order hasn't settled by its max gets a larger max, never a looser test.
@@ -186,6 +186,7 @@ A page whose convergence plot reports an order or slope has two colocated files.
 - **`apps/adaptive-integration/`** has both files but fits no order.
   - Its plots are `toleranceErrorPlot` and `costErrorPlot` (error against tolerance, error against cost), not `iteratesPlot`/`convergencePlot`: the method has no iterates, and neither is an error-per-step plot.
   - They draw one point per tolerance on the slider's range: `method.js`'s `toleranceSweep`, through its `logPoints`/`tolerancePoints`.
+  - `costErrorPlot` is a `VM.plotting.convergencePlot` (two `"curve"` series from `logPoints`, the rule at the slider's ε through `marks`). `toleranceErrorPlot` is built from Plot marks: its shaded bands lie under the data, and `convergencePlot` draws extra `marks` over it.
   - Its `method.test.js` pins what they show instead of a number: every example's error within 10ε, where Max depth cuts in, and where adaptive panels beat uniform ones at equal cost.
 
 ### Theme, design tokens, and site chrome
@@ -432,6 +433,24 @@ A page that draws its own SVG has no Plotly modebar. mathviz's `svg-modebar.js` 
 - A second control group is almost always sliders that belong with the chart, or legend toggles. Check that first and use the chart-controls pattern.
 - A page whose controls are one group stays one plain `ojs-panel`; no single-tab tabset for consistency.
 - If a page ever needs real tabs, wire them to a `tab` URL query param like every other input, matched by visible label text, not by Quarto's auto-generated `tabset-1-1` IDs.
+
+### The convergence plot
+
+Every convergence plot is one call, `VM.plotting.convergencePlot(Plot, {series, x, y, marks, width: 340, marginRight: 20})` (mathviz's [reference](https://apurvanakade.github.io/mathviz/docs/reference/plotting.html#convergencePlot)): the error on a log axis, each series' fitted line, and a key under the chart that names what the fit reports. A page builds none of that from Plot marks, and adds no `Plot.legend`.
+
+- **Axes are real log axes**, ticked at powers of ten, so a label names the quantity (`|error|`, `n`, `|eₙ|`), never its `log₁₀`.
+- **Series**: `kind: "scatter"` with the `fit`. The key's label is the reported number (`order ≈ 2.00`, `slope ≈ -0.30`, `<method>: exact (error at rounding level)`); a series with no label has no key entry.
+
+  | Pages | `x` | Series data |
+  |---|---|---|
+  | Error-vs-n | `{label: "n"}` | `logPoints: points, fit` from `orderFromErrorsVsN` |
+  | Successive-error | `{label: "\|eₙ\|"}` | `logPoints: points, fit` from `orderFromSuccessiveErrors` |
+  | Slope | `{type: "linear", label: "n"}` | `points, fit` from `convergenceFit` |
+
+- **Colors**: each series in the color the main chart draws that method in (`chartColors.*`, the page's `methodColors`). The fitted line takes the series' color; a page with a single series sets `fitColor: chartColors.accent2`, so the line stands off its dots.
+- **The fitted line** is solid over the points it was fitted on and dashed where it is extended to the series' other points (the error-vs-n pages fit only n ≥ max/2).
+- **Size**: `width: 340`, the default height of 300 (the size of `iteratesPlot` beside it) and `marginRight: 20`: the default right margin leaves room for reference-slope labels, which these plots don't have.
+- **Something the series can't show** goes through `marks`, in data coordinates. Bisection's exact-root star does: `convergencePlot` fits the y axis to the series' points alone, so that page passes a `y.domain` that also holds the star.
 
 ### Adding a new method page (Root Finding, Interpolation & Integration, Differential Equations, or any other computational-math topic)
 

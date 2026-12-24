@@ -629,44 +629,37 @@ toleranceErrorPlot = {
 ```
 
 ```{ojs}
-// costErrorPlot draws log₁₀ error against log₁₀ (evaluations of f) for the
-// adaptive rule and the same rule on a uniform grid at equal cost, one point
-// per tolerance, with a labelled vertical rule at the slider's ε, as in
-// toleranceErrorPlot (both curves have a point there, at the same cost).
+// costErrorPlot draws the error against the evaluations of f on log axes
+// for the adaptive rule and the same rule on a uniform grid at equal cost,
+// one point per tolerance, with a labelled vertical rule at the slider's ε,
+// as in toleranceErrorPlot (both curves have a point there, at the same
+// cost). The chart and its key are VM.plotting.convergencePlot.
 costErrorPlot = {
-  const adaptiveName = "Adaptive panels"
-  const uniformName = "Uniform panels, same cost"
   const adaptive = logPoints(sweep.rows, sweep.trueIntegral, "evaluations", "adaptiveError")
   const uniform = logPoints(sweep.rows, sweep.trueIntegral, "evaluations", "uniformError")
-  // Both curves have a point at the slider's ε, at the same cost.
+  // Both curves have a point at the slider's ε, at the same cost. The
+  // points are in log₁₀ coordinates; the rule is placed in evaluations.
   const current = []
+  let labelLeft = false
   for (const point of adaptive) {
-    if (point.exponent === tolExponent) current.push(point.x)
+    if (point.exponent !== tolExponent) continue
+    current.push(10 ** point.x)
+    labelLeft = point.x > 0.75 * adaptive[adaptive.length - 1].x
   }
-  const lastCost = adaptive.length ? adaptive[adaptive.length - 1].x : 0
-  const labelLeft = current.length > 0 && current[0] > 0.75 * lastCost
 
-  const marks = [
-    Plot.ruleX(current, {stroke: chartColors.muted}),
-    Plot.text(current, {x: d => d, frameAnchor: "top", text: () => "current ε", fill: chartColors.muted, textAnchor: labelLeft ? "end" : "start", dx: labelLeft ? -4 : 4, dy: 4}),
-    Plot.line(uniform, {x: "x", y: "y", stroke: () => uniformName}),
-    Plot.dot(uniform, {x: "x", y: "y", fill: () => uniformName, r: 3}),
-    Plot.line(adaptive, {x: "x", y: "y", stroke: () => adaptiveName}),
-    Plot.dot(adaptive, {x: "x", y: "y", fill: () => adaptiveName, r: 3})
-  ]
-
-  const colorDomain = [adaptiveName, uniformName]
-  const colorRange = [chartColors.ok, chartColors.alt]
-  const chart = Plot.plot({
-    width: 340, height: 300, marginLeft: 46,
-    x: {label: "log₁₀ evaluations of f"},
-    y: {label: "log₁₀ error"},
-    color: {domain: colorDomain, range: colorRange},
-    marks
+  return VM.plotting.convergencePlot(Plot, {
+    series: [
+      {label: "Uniform panels, same cost", color: chartColors.alt, kind: "curve", logPoints: uniform},
+      {label: "Adaptive panels", color: chartColors.ok, kind: "curve", logPoints: adaptive}
+    ],
+    marks: [
+      Plot.ruleX(current, {stroke: chartColors.muted}),
+      Plot.text(current, {x: d => d, frameAnchor: "top", text: () => "current ε", fill: chartColors.muted, textAnchor: labelLeft ? "end" : "start", dx: labelLeft ? -4 : 4, dy: 4})
+    ],
+    x: {label: "evaluations of f"},
+    y: {label: "error"},
+    width: 340, marginRight: 20
   })
-  const container = document.createElement("div")
-  container.append(chart, Plot.legend({color: {domain: colorDomain, range: colorRange}}))
-  return container
 }
 ```
 

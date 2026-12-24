@@ -474,50 +474,23 @@ iteratesPlot = {
 ```
 
 ```{ojs}
-// convergencePlot draws log₁₀|xₙ − g(xₙ)| vs n (semi-log) with a linear
-// regression line, for the entire run — it doesn't depend on the current
-// step, so it's just plotted once per run.
+// convergencePlot draws |xₙ − g(xₙ)| on a log axis against n (semi-log)
+// with the line fitted to it, for the entire run — it doesn't depend on the
+// current step, so it's just plotted once per run.
+//
+// The points and the fit are method.js's convergenceFit; the chart and its
+// key are VM.plotting.convergencePlot. The key names the fitted slope, so a
+// run with no fit (a non-converging example) has no key.
 convergencePlot = {
-  const {points: logRows, fit} = convergenceFit(result.rows)
-
-  const pointsName = "log₁₀|xₙ − g(xₙ)|"
-  const marks = [Plot.dot(logRows, {x: "n", y: "y", fill: () => pointsName, r: 4})]
-  const colorDomain = [pointsName], colorRange = [chartColors.alt]
-  // legendDomain/legendRange hold only the regression line(s) — the legend
-  // shown below the chart displays just the fitted slope, not the raw
-  // point series, to keep it uncluttered.
-  const legendDomain = [], legendRange = []
-
-  if (fit) {
-    const lineName = `slope ≈ ${fit.slope.toFixed(2)}`
-    marks.push(Plot.line(
-      [{n: fit.xlo, y: fit.slope * fit.xlo + fit.intercept}, {n: fit.xhi, y: fit.slope * fit.xhi + fit.intercept}],
-      {x: "n", y: "y", stroke: () => lineName, strokeDasharray: "6,4"}
-    ))
-    colorDomain.push(lineName)
-    colorRange.push(chartColors.accent2)
-    legendDomain.push(lineName)
-    legendRange.push(chartColors.accent2)
-  }
-
-  const chart = Plot.plot({
-    width: 340, height: 300, marginLeft: 46,
-    x: {label: "n"},
-    y: {label: "log₁₀|xₙ − g(xₙ)|"},
-    color: {domain: colorDomain, range: colorRange},
-    marks
+  const {points, fit, slope} = convergenceFit(result.rows)
+  let label
+  if (fit) label = `slope ≈ ${slope.toFixed(2)}`
+  return VM.plotting.convergencePlot(Plot, {
+    series: [{label, color: chartColors.alt, fitColor: chartColors.accent2, kind: "scatter", points, fit}],
+    x: {type: "linear", label: "n"},
+    y: {label: "|xₙ − g(xₙ)|"},
+    width: 340, marginRight: 20
   })
-
-  const container = document.createElement("div")
-  container.append(chart)
-  // Plot.legend throws on an empty domain/range — there's no legend to
-  // show when the run didn't produce a regression line (e.g. a
-  // non-converging example).
-  if (legendDomain.length > 0) {
-    const legend = Plot.legend({color: {domain: legendDomain, range: legendRange}})
-    container.append(legend)
-  }
-  return container
 }
 ```
 

@@ -562,8 +562,8 @@ iteratesPlot = {
 ```
 
 ```{ojs}
-// convergencePlot draws log₁₀|eₙ₊₁| vs log₁₀|eₙ| (successive step sizes,
-// eₙ = |xₙ₊₁ − xₙ|) with a linear regression line, for the entire run.
+// convergencePlot draws |eₙ₊₁| against |eₙ| on log axes (successive step
+// sizes, eₙ = |xₙ₊₁ − xₙ|) with the line fitted to them, for the entire run.
 // Newton converges quadratically for a simple root (eₙ₊₁ ~ C·eₙ²), which
 // isn't a straight line vs n or log(n) — it only takes a handful of steps
 // to hit machine precision, and fitting log|error| vs n (as bisection and
@@ -572,48 +572,21 @@ iteratesPlot = {
 // This log-log successive-error plot is the standard diagnostic instead:
 // its slope estimates the order of convergence p directly (≈2 for a simple
 // root, ≈1 for a multiple root, as in the default x² example).
+//
+// The fit is VM.numerical.orderFromSuccessiveErrors; the chart and its key
+// are VM.plotting.convergencePlot. The key names the fitted order, so a run
+// with no fit (a non-converging example like "A two-cycle failure", where
+// too few shrinking errors survive) has no key.
 convergencePlot = {
-  const {points: logRows, fit} = VM.numerical.orderFromSuccessiveErrors(result.rows, "error", "xNext")
-
-  const pointsName = "log₁₀|eₙ₊₁| vs log₁₀|eₙ|"
-  const marks = [Plot.dot(logRows, {x: "x", y: "y", fill: () => pointsName, r: 4})]
-  const colorDomain = [pointsName], colorRange = [chartColors.alt]
-  // legendDomain/legendRange hold only the regression line(s) — the legend
-  // shown below the chart displays just the fitted order, not the raw
-  // point series, to keep it uncluttered.
-  const legendDomain = [], legendRange = []
-
-  if (fit) {
-    const lineName = `order ≈ ${fit.slope.toFixed(2)}`
-    marks.push(Plot.line(
-      [{x: fit.xlo, y: fit.slope * fit.xlo + fit.intercept}, {x: fit.xhi, y: fit.slope * fit.xhi + fit.intercept}],
-      {x: "x", y: "y", stroke: () => lineName, strokeDasharray: "6,4"}
-    ))
-    colorDomain.push(lineName)
-    colorRange.push(chartColors.accent2)
-    legendDomain.push(lineName)
-    legendRange.push(chartColors.accent2)
-  }
-
-  const chart = Plot.plot({
-    width: 340, height: 300, marginLeft: 46,
-    x: {label: "log₁₀|eₙ|"},
-    y: {label: "log₁₀|eₙ₊₁|"},
-    color: {domain: colorDomain, range: colorRange},
-    marks
+  const {points, fit, order} = VM.numerical.orderFromSuccessiveErrors(result.rows, "error", "xNext")
+  let label
+  if (fit) label = `order ≈ ${order.toFixed(2)}`
+  return VM.plotting.convergencePlot(Plot, {
+    series: [{label, color: chartColors.alt, fitColor: chartColors.accent2, kind: "scatter", logPoints: points, fit}],
+    x: {label: "|eₙ|"},
+    y: {label: "|eₙ₊₁|"},
+    width: 340, marginRight: 20
   })
-
-  const container = document.createElement("div")
-  container.append(chart)
-  // Plot.legend throws on an empty domain/range — there's no legend to
-  // show when the run didn't produce a regression line (e.g. a
-  // non-converging example like "A two-cycle failure", where too few
-  // finite successive-error points survive to fit).
-  if (legendDomain.length > 0) {
-    const legend = Plot.legend({color: {domain: legendDomain, range: legendRange}})
-    container.append(legend)
-  }
-  return container
 }
 ```
 

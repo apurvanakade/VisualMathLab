@@ -699,80 +699,53 @@ iteratesPlot = {
 ```
 
 ```{ojs}
-// convergencePlot draws log₁₀|error| vs log₁₀ n for all four methods, with
-// a linear regression line for each. The slope of each line estimates the
-// order of convergence of that method (negated, since error shrinks as n
-// grows) — for the entire run, so it's just plotted once per run.
+// convergencePlot draws |error| against n on log axes for the checked
+// rules, each with the line fitted to its tail: solid over the n it was
+// fitted on, dashed where it is extended back to the smaller n. The slope
+// of each line estimates the order of convergence of that rule (negated,
+// since error shrinks as n grows) — for the entire run, so it's just
+// plotted once per run.
 //
 // The fit itself (which points count, and when a rule is reported exact)
-// is VM.numerical.orderFromErrorsVsN.
+// is VM.numerical.orderFromErrorsVsN; the chart and its key are
+// VM.plotting.convergencePlot.
 convergencePlot = {
-  const methodSpecs = [
-    {show: showLeftRiemann, name: "Left error", color: "#8b5cf6", fitColor: "#a78bfa"},
-    {show: showMidpoint, name: "Midpoint error", color: chartColors.warn, fitColor: "#fbbf24"},
-    {show: showTrapezoidal, name: "Trapezoidal error", color: chartColors.alt, fitColor: "#f87171"},
-    {show: showSimpson, name: "Simpson's error", color: chartColors.ok, fitColor: "#4ade80"}
+  // Each rule in the color mainPlot draws it in.
+  const colors = [
+    methodColors.get("Left Riemann sum"),
+    methodColors.get("Midpoint Riemann sum"),
+    methodColors.get("Trapezoidal rule"),
+    methodColors.get("Simpson's rule")
   ]
-
-  const marks = []
-  const colorDomain = []
-  const colorRange = []
-  // legendDomain/legendRange hold only the regression lines (and "exact"
-  // entries) — the legend shown below the chart displays just the fitted
-  // orders, not the raw point series, to keep it uncluttered.
-  const legendDomain = []
-  const legendRange = []
-
-  for (let i = 0; i < methodSpecs.length; i++) {
-    const spec = methodSpecs[i]
-    if (!spec.show) continue
+  const series = []
+  const shown = [showLeftRiemann, showMidpoint, showTrapezoidal, showSimpson]
+  for (let i = 0; i < rules.length; i++) {
+    if (!shown[i]) continue
     const rule = rules[i]
     const {points, fit, order, exact, exactFromN} = VM.numerical.orderFromErrorsVsN(result.rows, result.trueIntegral, rule.errorKey)
 
-    marks.push(Plot.dot(points, {x: "x", y: "y", fill: () => spec.name, r: 4}))
-    colorDomain.push(spec.name)
-    colorRange.push(spec.color)
-
-    let legendName = null
+    // The key names the fitted order, or says that the error is at
+    // rounding level; with neither, the dots have no key entry.
+    let label
     if (exact) {
-      legendName = `${rule.name}: exact (error at rounding level)`
+      label = `${rule.name}: exact (error at rounding level)`
     } else if (fit) {
-      legendName = `${rule.name} order ≈ ${order.toFixed(2)}`
-      marks.push(Plot.line(
-        [{x: fit.xlo, y: fit.slope * fit.xlo + fit.intercept}, {x: fit.xhi, y: fit.slope * fit.xhi + fit.intercept}],
-        {x: "x", y: "y", stroke: () => legendName, strokeDasharray: "6,4"}
-      ))
+      label = `${rule.name} order ≈ ${order.toFixed(2)}`
     } else if (exactFromN !== null) {
       // Too few points left in the tail to fit, because the rule reached
       // rounding level partway through the run (the trapezoidal rule on a
       // periodic f does): say so rather than leaving the dots unlabelled.
-      legendName = `${rule.name}: exact from n = ${exactFromN}`
+      label = `${rule.name}: exact from n = ${exactFromN}`
     }
-    if (legendName === null) continue
-    colorDomain.push(legendName)
-    colorRange.push(spec.fitColor)
-    legendDomain.push(legendName)
-    legendRange.push(spec.fitColor)
+    series.push({label, color: colors[i], kind: "scatter", logPoints: points, fit})
   }
 
-  const chart = Plot.plot({
-    width: 340, height: 300, marginLeft: 46,
-    x: {label: "log₁₀ n"},
-    y: {label: "log₁₀ |error|"},
-    color: {domain: colorDomain, range: colorRange},
-    marks
+  return VM.plotting.convergencePlot(Plot, {
+    series,
+    x: {label: "n"},
+    y: {label: "|error|"},
+    width: 340, marginRight: 20
   })
-
-  const container = document.createElement("div")
-  container.append(chart)
-  // Plot.legend throws on an empty domain/range — there's no legend to
-  // show when none of the checked methods produced a regression line
-  // (e.g. too few finite error points to fit).
-  if (legendDomain.length > 0) {
-    const legend = Plot.legend({color: {domain: legendDomain, range: legendRange}})
-    container.append(legend)
-  }
-  return container
 }
 ```
 

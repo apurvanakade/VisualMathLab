@@ -548,79 +548,52 @@ iteratesPlot = {
 ```
 
 ```{ojs}
-// convergencePlot draws log₁₀|f(mₙ)| vs n (semi-log) with a linear
-// regression line, for the entire run — it doesn't depend on the current
+// convergencePlot draws |f(mₙ)| on a log axis against n (semi-log) with the
+// line fitted to it, for the entire run — it doesn't depend on the current
 // step, so it's just plotted once per run.
+//
+// The points and the fit are method.js's convergenceFit; the chart and its
+// key are VM.plotting.convergencePlot. The key names the fitted slope, so a
+// run with no fit (a non-converging example) has no key.
 convergencePlot = {
-  const {points: finiteLogRows, exactZeroRows, fit} = convergenceFit(result.rows)
+  const {points, exactZeroRows, fit, slope} = convergenceFit(result.rows)
+  let label
+  if (fit) label = `slope ≈ ${slope.toFixed(2)}`
 
-  // log10(0) is -Infinity, so exact roots cannot be plotted literally.
-  // Instead, place exact-zero residuals one decade below the smallest
-  // nonzero residual, or at -16 if there are no nonzero residuals.
-  let zeroPlotY = -16
-  if (finiteLogRows.length > 0) {
-    zeroPlotY = Math.min(...finiteLogRows.map(d => d.y)) - 1
-  }
-
-  const zeroRows = exactZeroRows.map(r => ({
-    n: r.n,
-    y: zeroPlotY,
-    label: "exact root"
-  }))
-
-  const pointsName = "log₁₀|f(mₙ)|"
-  const exactName = "f(mₙ) = 0"
-
-  const marks = [
-    Plot.dot(finiteLogRows, {x: "n", y: "y", fill: () => pointsName, r: 4})
-  ]
-
-  const colorDomain = [pointsName], colorRange = [chartColors.alt]
-
-  if (zeroRows.length > 0) {
+  // A log axis can't show a residual of exactly 0, so an exact root is a
+  // labelled star one decade below the smallest nonzero residual, or at
+  // 10⁻¹⁶ if there is none. convergencePlot fits the y axis to the series'
+  // points alone, so the domain that also holds the star is given here.
+  const yAxis = {label: "|f(mₙ)|"}
+  const marks = []
+  if (exactZeroRows.length > 0) {
+    let starY = 1e-16
+    let top = 1e-16
+    if (points.length > 0) {
+      let smallest = Infinity
+      top = 0
+      for (const point of points) {
+        smallest = Math.min(smallest, point.error)
+        top = Math.max(top, point.error)
+      }
+      starY = smallest / 10
+    }
+    const stars = []
+    for (const row of exactZeroRows) stars.push({n: row.n, error: starY})
     marks.push(
-      Plot.dot(zeroRows, {x: "n", y: "y", fill: () => exactName, r: 6, symbol: "star"}),
-      Plot.text(zeroRows, {x: "n", y: "y", text: "label", dy: -10, fill: chartColors.ok})
+      Plot.dot(stars, {x: "n", y: "error", fill: chartColors.ok, r: 6, symbol: "star"}),
+      Plot.text(stars, {x: "n", y: "error", text: () => "exact root", dy: -10, fill: chartColors.ok})
     )
-    colorDomain.push(exactName)
-    colorRange.push(chartColors.ok)
+    yAxis.domain = [starY / 10, top * 2]
   }
 
-  // legendDomain/legendRange hold only the regression line(s) — the legend
-  // shown below the chart displays just the fitted slope, not the raw
-  // point series, to keep it uncluttered.
-  const legendDomain = [], legendRange = []
-
-  if (fit) {
-    const lineName = `slope ≈ ${fit.slope.toFixed(2)}`
-    marks.push(Plot.line(
-      [{n: fit.xlo, y: fit.slope * fit.xlo + fit.intercept}, {n: fit.xhi, y: fit.slope * fit.xhi + fit.intercept}],
-      {x: "n", y: "y", stroke: () => lineName, strokeDasharray: "6,4"}
-    ))
-    colorDomain.push(lineName)
-    colorRange.push(chartColors.accent2)
-    legendDomain.push(lineName)
-    legendRange.push(chartColors.accent2)
-  }
-
-  const chart = Plot.plot({
-    width: 340, height: 300, marginLeft: 46,
-    x: {label: "n"},
-    y: {label: "log₁₀|f(mₙ)|"},
-    color: {domain: colorDomain, range: colorRange},
-    marks
+  return VM.plotting.convergencePlot(Plot, {
+    series: [{label, color: chartColors.alt, fitColor: chartColors.accent2, kind: "scatter", points, fit}],
+    marks,
+    x: {type: "linear", label: "n"},
+    y: yAxis,
+    width: 340, marginRight: 20
   })
-
-  const container = document.createElement("div")
-  container.append(chart)
-  // Plot.legend throws on an empty domain/range — there's no legend to
-  // show when the run didn't produce a regression line (e.g. a
-  // non-converging example).
-  if (legendDomain.length > 0) {
-    const legend = Plot.legend({color: {domain: legendDomain, range: legendRange}})
-    container.append(legend)
-  }
-  return container
 }
 ```
 

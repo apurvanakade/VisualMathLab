@@ -31,6 +31,15 @@ test('a file colocated with a page selects that page', () => {
   })
 })
 
+test('a file in a subfolder selects the nearest page above it', () => {
+  assert.deepEqual(pagesForChangedFiles(['apps/newton-method/data/raw/points.json'], allPages), {
+    pages: ['apps/newton-method/index.html', ...listings],
+  })
+  assert.deepEqual(pagesForChangedFiles(['topics/math-art/images/cover.png'], allPages), {
+    pages: ['topics/math-art/index.html'],
+  })
+})
+
 test('a changed topic page or homepage is checked on its own', () => {
   assert.deepEqual(pagesForChangedFiles(['topics/math-art/index.qmd'], allPages), {
     pages: ['topics/math-art/index.html'],
@@ -40,9 +49,9 @@ test('a changed topic page or homepage is checked on its own', () => {
 })
 
 test('a file in no page folder selects nothing', () => {
-  assert.deepEqual(pagesForChangedFiles(['CLAUDE.md', 'privacy.qmd', 'apps/_template/index.qmd'], allPages), {
-    pages: [],
-  })
+  for (const file of ['CLAUDE.md', 'privacy.qmd', 'apps/_template/index.qmd', 'apps/_template/data/points.json']) {
+    assert.deepEqual(pagesForChangedFiles([file], allPages), { pages: [] })
+  }
 })
 
 test('anything baked into every page calls for the full site', () => {

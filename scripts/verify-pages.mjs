@@ -95,9 +95,10 @@ function gitLines(args) {
 // Every page to load for the files that differ from `base`, or null when
 // one of them calls for the full crawl (changed-pages.mjs). `git diff <base>`
 // compares the working tree (committed + staged + unstaged) against the ref;
-// untracked files come from ls-files.
+// untracked files come from ls-files. --no-renames lists a moved file under
+// both its paths, so the page it left is checked too.
 function findChangedPages(base) {
-  const changedFiles = gitLines(['diff', '--name-only', base, '--'])
+  const changedFiles = gitLines(['diff', '--name-only', '--no-renames', base, '--'])
   for (const file of gitLines(['ls-files', '--others', '--exclude-standard'])) changedFiles.push(file)
 
   const choice = pagesForChangedFiles(changedFiles, findQmdPages(repoRoot))

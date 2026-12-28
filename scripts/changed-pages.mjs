@@ -29,6 +29,20 @@ function folderOf(file) {
   return slash === -1 ? '' : file.slice(0, slash)
 }
 
+// The page a file belongs to: the one in its own folder, else in the nearest
+// folder above it (apps/x/data/points.json is part of apps/x). The walk stops
+// before the root, so a file in no page's folder (a doc, apps/_template) has
+// no page rather than the homepage; the homepage's own files are named.
+function pageOf(file, knownPages) {
+  // random-apps.ejs is the template of a listing on the homepage.
+  if (file === 'index.qmd' || file === 'random-apps.ejs') return 'index.html'
+  for (let folder = folderOf(file); folder !== ''; folder = folderOf(folder)) {
+    const page = folder + '/index.html'
+    if (knownPages.has(page)) return page
+  }
+  return null
+}
+
 /**
  * @param {string[]} changedFiles repo-relative paths that differ from the base
  * @param {string[]} allPages every page of the site, as `<folder>/index.html`
@@ -46,13 +60,8 @@ export function pagesForChangedFiles(changedFiles, allPages) {
   const known = new Set(allPages)
   const pages = new Set()
   for (const file of changedFiles) {
-    const folder = folderOf(file)
-    // random-apps.ejs is the template of a listing on the homepage.
-    const page = folder === ''
-      ? (file === 'index.qmd' || file === 'random-apps.ejs' ? 'index.html' : null)
-      : folder + '/index.html'
-    // A file in no page's folder (a doc, apps/_template) has no page to load.
-    if (page !== null && known.has(page)) pages.add(page)
+    const page = pageOf(file, known)
+    if (page !== null) pages.add(page)
   }
 
   // An app's front matter (title, description, categories, order) is drawn

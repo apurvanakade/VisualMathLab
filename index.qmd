@@ -13,15 +13,11 @@ listing:
   - id: random-apps
     contents: "/apps/*/index.qmd"
     template: random-apps.ejs
-# The Gallery's category cloud, moved above its cards by mathviz and styled
-# by the include. mathviz-page:, never mathviz: -- a page's mathviz: replaces
-# _quarto.yml's whole block (scripts/mathviz-options.test.js).
+# The Gallery's category cloud, moved above its cards and styled by mathviz.
+# mathviz-page:, never mathviz: -- a page's mathviz: replaces _quarto.yml's
+# whole block (scripts/mathviz-options.test.js).
 mathviz-page:
   category-cloud: true
-format:
-  html:
-    include-after-body:
-      - _includes/category-cloud.html
 ---
 
 <!--
@@ -729,8 +725,8 @@ Authors: Apurva Nakade
 // VM.ui.scrollIntoView (mathviz v1.17.0+) leaves it just below the fixed
 // navbar in every scroll mode, so #gallery sets no scroll-margin-top (one
 // would add to the navbar room a plain #gallery link already gets).
-// (mathviz's category-cloud chrome moves the cloud above the cards;
-// _includes/category-cloud.html styles it.)
+// (mathviz's category-cloud chrome moves the cloud above the cards and
+// styles it.)
 window.addEventListener("DOMContentLoaded", function () {
   if (location.hash.indexOf("#category=") === 0) {
     VM.ui.scrollIntoView(document.getElementById("gallery"))

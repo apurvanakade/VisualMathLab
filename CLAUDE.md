@@ -61,7 +61,7 @@ Visual Math Lab (https://www.visualmathlab.com) is a Quarto website of interacti
 | Path | Status |
 |---|---|
 | `*.qmd`, `_quarto.yml`, `site.scss` | Authored. The site is `.qmd` pages plus config. |
-| `_includes/` | Authored, deliberately site-specific: the analytics snippet, its consent banner, the giscus comments, the chrome loader, the homepage's category-cloud styles, the site-wide tag links. |
+| `_includes/` | Authored, deliberately site-specific: the analytics snippet, its consent banner, the giscus comments, the chrome loader, the site-wide tag links. |
 | `_chrome/` | Authored: this site's own chrome (split layout, phone notice, one-column prose width). |
 | `docs/` | Generated and gitignored. Never edit it; re-render. |
 | `_extensions/apurvanakade/mathviz/` | The installed mathviz release, gitignored. Never edit it: the next update overwrites it. A library change is a change to mathviz. |
@@ -236,7 +236,7 @@ Everything a second site could reuse is **mathviz**, authored in [apurvanakade/m
   | `sidebar-search: true` | Title search atop the sidebar. Stores nothing. |
   | `link-preview: true` | Hovering a link to another page of the site shows a card with that page's cover (`og:image`), title and opening text, fetched from the page itself on first hover. Not on navigation or a grid listing's cards; class `vm-no-preview` on a link leaves it out (the home page's "Surprise me" button has it, so the pick stays a surprise). Stores nothing. It fetches the target page from this site; for an excerpt with math on a page that has none, it also loads MathJax from the CDN `privacy.qmd` already lists. |
   | `share: {site-url: https://www.visualmathlab.com, embed-docs: embed.html}` | The Share button and, with it, embed mode (`embed: true` alone gives embed mode without the button). `site-url` repeats `website.site-url` because a Quarto filter can't see project config. |
-  | `category-cloud: true` | Set per page, under `mathviz-page:` on `index.qmd` (see Conventions, "Categories"). |
+  | `category-cloud: true` | Moves the homepage Gallery's category cloud above its cards and styles it. Set per page, under `mathviz-page:` on `index.qmd` (see Conventions, "Categories"). |
   | smooth scroll | On by default; this site doesn't set `smooth-scroll: false`. Stores nothing. |
 
 - **A page never sets `mathviz:` in its front matter; it uses `mathviz-page:`.**
@@ -520,7 +520,7 @@ For proof/exposition pages.
 - **Where categories show**:
   - **The homepage Gallery's cloud** (`categories: cloud` on `index.qmd`'s `latest-listing`): clicking a word filters the Gallery in place via `#category=`, and `index.qmd` scrolls to the Gallery when it opens with that hash.
     - mathviz's `category-cloud` chrome moves the cloud out of the right margin (too narrow on this layout, hidden on a phone) into a row above the cards (`.vm-category-cloud`), with an "All" entry (`.category--all`, `.active` while nothing is filtered) that clears the filter. It also syncs the filter with Back/Forward and scrolls the cloud back into view when a pick, such as a card's tag far down, leaves it above the window.
-    - `_includes/category-cloud.html`, included from `index.qmd`'s front matter, only styles it, like the Projects page's category row on apurvanakade.github.io: grey words with no box, sized by page count (0.85–1.3em), the hovered and selected ones in the accent color.
+    - The same chrome styles it (this site adds no CSS of its own): grey words with no box, sized by page count (0.85–1.3em), the hovered and selected ones in the accent color.
   - **Topic pages have no cloud**: with two to six apps, Quarto sizes their few tags at up to 2.5x body text.
   - **Listing cards** (`categories` in each listing's `fields:`) and **under each page's title** (Quarto's default `title-block-categories`).
   - **Every tag outside the homepage opens the homepage Gallery filtered to it.** `_includes/category-links.html` (site-wide) catches the click. Otherwise Quarto filters a topic page's own cards, which has nothing to clear the filter with (reload and Back keep it, re-applied from the hash), or links a title's tags to whichever listing the reader came from (it checks `document.referrer`).

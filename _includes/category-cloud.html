@@ -12,50 +12,40 @@ this layout and hidden on a phone, into a row above the cards
 (`.vm-category-cloud`), and adds an "All" entry (`.category--all`) that
 clears the filter. This file only styles it.
 
-Every entry is the same chip: one size, a quiet outline. Quarto sizes a
-cloud's words by how many pages carry them, but chips of five sizes read as
-noise, and the selected one -- a small word like "Data Science" -- was easy
-to miss. The selected entry (All while nothing is filtered, which mathviz
-marks `.active`) is the only filled chip, bold, with a check mark, so it
-reads as selected without comparing it to its neighbours. All gets no
-outline of its own: an always-outlined All read as a second selection.
+The entries are plain words, as on apurvanakade.github.io: grey, no box, the
+hovered and the selected one in the accent (All while nothing is filtered,
+which mathviz marks `.active`). Every word is one size; Quarto would size
+each by how many pages carry it.
 When mathviz scrolls the cloud back into view after a pick, it leaves room
 for the fixed navbar itself (mathviz v1.17.0+), so the cloud sets no
 scroll-margin-top.
 -->
 <style>
 .vm-category-cloud .quarto-listing-category {
-  gap: 0.4rem;
-  margin: 0 0 1.25rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.5rem 1.1rem;
+  margin: 0 0 2rem;
 }
 .vm-category-cloud .category {
   margin: 0;
-  font-size: 0.9rem;
-  line-height: 1.5;
-  color: var(--vm-text);
-  padding: 0.15rem 0.7rem;
-  background: var(--vm-surface);
-  border: 1px solid var(--vm-border);
-  border-radius: 999px;
+  padding: 0;
+  font-size: 0.95rem;
+  line-height: 1.6rem;
+  color: var(--vm-text-soft);
   cursor: pointer;
 }
 .vm-category-cloud .category .quarto-category-count {
   font-size: inherit;
+  line-height: inherit;
 }
 .vm-category-cloud .category:hover {
-  border-color: var(--vm-accent);
   color: var(--vm-accent);
 }
-.vm-category-cloud .category--all {
-  font-weight: 500;
-}
 .vm-category-cloud .category.active {
-  background: var(--vm-accent);
-  border-color: var(--vm-accent);
-  color: var(--vm-on-accent);
-  font-weight: 600;
-}
-.vm-category-cloud .category.active::before {
-  content: "\2713\00a0";
+  color: var(--vm-accent);
+  font-weight: 500;
+  background: none;
 }
 </style>

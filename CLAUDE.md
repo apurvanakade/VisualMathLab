@@ -520,7 +520,7 @@ For proof/exposition pages.
 - **Where categories show**:
   - **The homepage Gallery's cloud** (`categories: cloud` on `index.qmd`'s `latest-listing`): clicking a word filters the Gallery in place via `#category=`, and `index.qmd` scrolls to the Gallery when it opens with that hash.
     - mathviz's `category-cloud` chrome moves the cloud out of the right margin (too narrow on this layout, hidden on a phone) into a row above the cards (`.vm-category-cloud`), with an "All" entry (`.category--all`, `.active` while nothing is filtered) that clears the filter. It also syncs the filter with Back/Forward and scrolls the cloud back into view when a pick, such as a card's tag far down, leaves it above the window.
-    - `_includes/category-cloud.html`, included from `index.qmd`'s front matter, only styles it: same-size outlined chips, the selected one filled with a check mark.
+    - `_includes/category-cloud.html`, included from `index.qmd`'s front matter, only styles it, like the category row on apurvanakade.github.io: same-size grey words with no box, the hovered and selected ones in the accent color.
   - **Topic pages have no cloud**: with two to six apps, Quarto sizes their few tags at up to 2.5x body text.
   - **Listing cards** (`categories` in each listing's `fields:`) and **under each page's title** (Quarto's default `title-block-categories`).
   - **Every tag outside the homepage opens the homepage Gallery filtered to it.** `_includes/category-links.html` (site-wide) catches the click. Otherwise Quarto filters a topic page's own cards, which has nothing to clear the filter with (reload and Back keep it, re-applied from the hash), or links a title's tags to whichever listing the reader came from (it checks `document.referrer`).

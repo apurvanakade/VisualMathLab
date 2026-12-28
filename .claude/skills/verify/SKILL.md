@@ -42,11 +42,11 @@ Each page is loaded once. Layout (slider widths, popovers, phone width) and math
 
 Prints `OK`/`FAIL` per page, in page order, with the time each page took; a `FAIL` includes the exact console error (which OJS cell, which line) — usually enough to find the bug directly, no further digging needed.
 
-`npm run verify -- --changed` crawls only the pages whose folder differs from `develop` (`git diff --name-only develop` plus untracked files), which is the right scope for a session's work; it falls back to the full site, saying which file caused it, when the diff touches anything baked into every page (`_includes/`, `_quarto.yml`, the generated `_sidebar.yml`, `apps/_metadata.yml`).
+`npm run verify -- --changed` crawls only the pages whose folder differs from `develop` (`git diff --name-only develop` plus untracked files), which is the right scope for a session's work; a changed app also brings the homepage and the topic pages. It falls back to the full site, saying which file caused it, when the diff touches anything baked into every page (`_includes/`, `_chrome/`, `_quarto.yml`, the generated `_sidebar.yml`, `site.scss`, `apps/_metadata.yml`) or the check itself (`scripts/`, `package.json` and its lockfile, `.github/`); `scripts/changed-pages.mjs` holds the rule. `--base <ref>` compares against another ref.
 
 Using `quarto preview` instead of `quarto render` means only files that actually changed since the last run get re-rendered (`quarto preview`'s file watcher does this on its own, based on mtimes) — `quarto render` unconditionally re-renders the whole site every single invocation, which is wasted work in the common edit-then-verify loop. The first run in a session (or after `docs/` is deleted) still pays a full-site render up front, same as `quarto render` would — `quarto preview` needs the whole project's metadata to build navigation/search regardless of how many pages actually changed.
 
-The same crawl (plus `npm test` and `npm run verify:analytics`) runs on GitHub Actions for every pull request to `develop` — `.github/workflows/pr-check.yml` — so a contributor only needs the single-page form locally.
+The crawl (plus `npm test` and `npm run verify:analytics`) runs on GitHub Actions for every pull request to `develop` — `.github/workflows/pr-check.yml` — so a contributor only needs the single-page form locally. A pull request gets the `--changed` crawl (against its base commit); it gets the whole site when `--changed` falls back, or when the installed mathviz release is one `develop` has not passed the full crawl with yet. Every push to `develop` crawls the whole site.
 
 ## `npm run verify:analytics` — the analytics consent flow, in a real browser
 
@@ -86,7 +86,7 @@ script fails to execute there, not in a stubbed sandbox.
 
 ## When to run which
 
-- A new mathviz release (the pre-render hook installed it, so `_extensions/apurvanakade/mathviz/` changed): it lands in every page's `<head>`, so the full `npm run verify` crawl in the PR's `pr-check.yml` catches a runtime error from it — not a layout regression, which no test checks. Check a page that uses the changed function in `quarto preview`; don't run the crawl locally unless the user asks.
+- A new mathviz release (the pre-render hook installed it, so `_extensions/apurvanakade/mathviz/` changed): it lands in every page's `<head>`, so `pr-check.yml` crawls the whole site on the next PR (and on every PR until a `develop` run has passed with that release), which catches a runtime error from it — not a layout regression, which no test checks. Check a page that uses the changed function in `quarto preview`; don't run the crawl locally unless the user asks.
 - Editing a `.qmd` page only (new page, new OJS cells, no shared-utility changes): `npm run verify -- apps/<slug>/index.qmd` (that one page only) is what actually exercises it; `npm test` won't see it.
 - Editing `_includes/analytics.html` or `_includes/consent.html`: `npm test` first (fast, catches a dropped local patch or a re-broken gate expression), then `npm run verify:analytics` — the full `npm run verify` crawl doesn't exercise the consent flow at all, since it never accepts or declines the banner on any page.
 

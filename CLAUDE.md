@@ -17,13 +17,13 @@ Visual Math Lab (https://www.visualmathlab.com) is a Quarto website of interacti
 | `npm test` | Node's test runner over every `*.test.js`. Needs `npm install` once and Quarto on PATH (`pretest` installs mathviz; network on a fresh clone). |
 | `npm run verify` | Headless-browser crawl of every page (about a minute and a half). |
 | `npm run verify -- apps/<slug>/index.qmd` | The crawl over the named pages only. |
-| `npm run verify -- --changed` | The crawl over the pages whose folder differs from `develop`. |
+| `npm run verify -- --changed` | The crawl over the pages whose folder differs from `develop` (`--base <ref>`: from another ref), plus the homepage and topic pages when an app changed. |
 | `npm run verify:analytics` | Real-browser test of the consent flow. Needs `docs/` already rendered. |
 | `npm run thumbs` | `scripts/shoot-thumbnails.mjs`: retakes listing-card thumbnails (each page's `image:` PNG) from the live Plotly chart; takes page paths too. |
 | `QUARTO_PROJECT_RENDER_ALL=1 scripts/update-mathviz.sh` | Forces a check for a newer mathviz release now. |
 
 - **`npm test`** runs:
-  - the site's structural tests in `scripts/`: `analytics.test.js`, `fonts.test.js`, `registration.test.js`, `methods.test.js`, `mathviz-options.test.js`, `split.test.js`;
+  - the site's structural tests in `scripts/`: `analytics.test.js`, `fonts.test.js`, `registration.test.js`, `methods.test.js`, `mathviz-options.test.js`, `split.test.js`, `changed-pages.test.js`;
   - each method page's `apps/<slug>/method.test.js` (see Architecture).
   - The library's own tests live and run in mathviz.
 - **`npm run verify`** (`scripts/verify-pages.mjs`) spawns `quarto preview`, so only changed pages re-render on a warm `docs/`.
@@ -33,8 +33,11 @@ Visual Math Lab (https://www.visualmathlab.com) is a Quarto website of interacti
   - It does not assert layout (see Conventions).
   - `.claude/skills/verify/SKILL.md` describes the two-tier approach and its reasons.
 - **`--changed`** counts committed, staged, unstaged and untracked files.
-  - It falls back to the full site, and says why, when the diff touches something baked into every page: `_includes/`, `_chrome/`, `_quarto.yml`, the generated `_sidebar.yml`, `apps/_metadata.yml`.
-  - A new mathviz release is in no diff (`_extensions/` is untracked), so it never triggers the fallback.
+  - It falls back to the full site, and says why, when the diff touches:
+    - something baked into every page: `_includes/`, `_chrome/`, `_quarto.yml`, the generated `_sidebar.yml`, `site.scss`, `apps/_metadata.yml`;
+    - the check itself: `scripts/`, `package.json` and its lockfile, `.github/`.
+  - `scripts/changed-pages.mjs` holds the rule; `scripts/changed-pages.test.js` pins it.
+  - A new mathviz release is in no diff (`_extensions/` is untracked), so it never triggers the fallback; `pr-check.yml` handles that case itself (see CI).
   - It is for page-scoped changes; when it would fall back, the pull request's crawl covers it.
 - **`npm run verify:analytics`** (`scripts/verify-analytics.mjs`) covers banner display, Allow/No thanks, the footer reopen link, withdrawal, Do Not Track/Global Privacy Control and embed mode. It is fast to re-run while iterating on consent copy or wiring.
 - **Checking a change scoped to one page**: `quarto preview`, load that page's URL and use it.
@@ -43,7 +46,10 @@ Visual Math Lab (https://www.visualmathlab.com) is a Quarto website of interacti
 
 ### CI
 
-- **`.github/workflows/pr-check.yml`** runs `npm test`, `npm run verify` and `npm run verify:analytics` on every pull request to `develop` and on `workflow_dispatch`. `CONTRIBUTING.md` points contributors at the single-page `npm run verify` locally and at this check for the rest.
+- **`.github/workflows/pr-check.yml`** runs `npm test`, `quarto render`, the crawl and `npm run verify:analytics` on every pull request to `develop`, every push to `develop` and `workflow_dispatch`. `CONTRIBUTING.md` points contributors at the single-page `npm run verify` locally and at this check for the rest. How much it crawls:
+  - A push to `develop` (every merge) or a manual run: the whole site.
+  - A pull request: `npm run verify -- --changed --base HEAD^1`, so the whole site only when `--changed` falls back.
+  - A pull request while the installed mathviz release is one `develop` has not passed yet: the whole site. A passing push to `develop` saves the cache entry `full-crawl-mathviz-<version>`, and a pull request crawls only its changed pages when it finds that entry.
 - **`.github/workflows/publish.yml`** renders the site and publishes `docs/` to the `gh-pages` branch on every push to `main`.
   - GitHub Pages serves `gh-pages` directly (repo Settings → Pages → "Deploy from a branch", `gh-pages` `/`), so GitHub's own "pages build and deployment" run follows each publish.
   - There is no deploy workflow, and one triggered by `gh-pages` pushes would never run: pushes made with `GITHUB_TOKEN` start no workflows.
@@ -221,7 +227,7 @@ Everything a second site could reuse is **mathviz**, authored in [apurvanakade/m
 - **Installing**: `scripts/update-mathviz.sh` (from mathviz's `kit/`) is `_quarto.yml`'s first `pre-render` hook and `package.json`'s `pretest` (the tests load the installed bundle).
   - Before every full render it installs the **latest tagged release** (`quarto add`/`quarto update extension`). In preview it checks at most once an hour; offline it keeps the installed copy.
   - The folder is untracked: a committed copy would be modified by every render after a release, and CI installs the release anyway. So a fresh clone's first render or `npm test` needs the network.
-  - A new release reaches this site on its next render with no change here; `pr-check.yml`'s crawl vets it on the next pull request.
+  - A new release reaches this site on its next render with no change here; `pr-check.yml` crawls the whole site to vet it on the next pull request.
   - Cache busting is mathviz's job: the release's `mathviz.lua` `VERSION` names `site_libs/quarto-contrib/mathviz-<version>/`.
 - **Wiring** in `_quarto.yml`: `filters: [mathviz]`, a `mathviz:` block, and the theme paths (see "Theme").
   - The filter emits, as html dependencies and in this order: `<meta name="referrer">`, the math.js and Plotly CDN tags, `mathviz.js` (which exposes `window.VM`) and `mathviz.css`. They land in `<head>` **above** everything in `include-in-header`.

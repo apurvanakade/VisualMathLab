@@ -29,17 +29,19 @@
 // since `quarto preview`'s own startup/render is paid once regardless, but
 // only the requested pages get a browser pass. `--changed` picks that list
 // for you: every page whose folder differs from `develop` (committed,
-// staged, unstaged or untracked). It falls back to the full site when the
-// diff also touches something that is baked into every page (the mathviz
-// extension -- theme, fonts and chrome included -- an include, _quarto.yml),
-// since a per-page check cannot see a regression on a page it did not load.
+// staged, unstaged or untracked), plus the listing pages when an app
+// changed. It falls back to the full site when the diff also touches
+// something that is baked into every page (an include, _quarto.yml) or the
+// check itself, since a per-page check cannot see a regression on a page it
+// did not load; changed-pages.mjs holds the rule. `--base <ref>` compares
+// against another ref: pr-check.yml passes the pull request's base commit.
 //
 // Pages are crawled a few at a time (`--jobs N`, default 4) as separate tabs
 // of one Chromium; results still print in sorted page order.
 //
 // Usage: node scripts/verify-pages.mjs (or: npm run verify)
 //        node scripts/verify-pages.mjs apps/newton-method/index.qmd [...]
-//        node scripts/verify-pages.mjs --changed
+//        node scripts/verify-pages.mjs --changed [--base <ref>]
 //        node scripts/verify-pages.mjs --jobs 8
 
 import fs from 'node:fs'
@@ -47,6 +49,7 @@ import path from 'node:path'
 import { spawn, spawnSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 import { chromium } from './playwright.mjs'
+import { pagesForChangedFiles } from './changed-pages.mjs'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const repoRoot = path.resolve(__dirname, '..')
@@ -59,14 +62,6 @@ const settleTimeoutMs = 15000
 const defaultJobs = 4
 
 const skipDirs = new Set(['docs', 'node_modules', '.quarto', '.git', '_freeze'])
-
-// Anything under these paths lands in every rendered page (the includes and
-// _chrome/, the sidebar), so a change there cannot be verified by loading only
-// the pages whose source changed. _sidebar.yml is the generated sidebar;
-// apps/_metadata.yml is front matter every app page inherits. The mathviz
-// extension also lands in every page, but _extensions/ is untracked, so a new
-// release is in no diff and isn't listed.
-const siteWidePaths = ['_includes/', '_chrome/', '_quarto.yml', '_sidebar.yml', 'apps/_metadata.yml']
 
 function findQmdPages(dir, base = '') {
   const pages = []
@@ -97,33 +92,20 @@ function gitLines(args) {
   return lines
 }
 
-// Every page whose folder has a file that differs from `develop`, or null
-// when the diff touches a site-wide path and only the full crawl will do.
-// `git diff develop` compares the working tree (committed + staged +
-// unstaged) against the branch; untracked files come from ls-files.
-function findChangedPages() {
-  const changedFiles = gitLines(['diff', '--name-only', 'develop', '--'])
+// Every page to load for the files that differ from `base`, or null when
+// one of them calls for the full crawl (changed-pages.mjs). `git diff <base>`
+// compares the working tree (committed + staged + unstaged) against the ref;
+// untracked files come from ls-files.
+function findChangedPages(base) {
+  const changedFiles = gitLines(['diff', '--name-only', base, '--'])
   for (const file of gitLines(['ls-files', '--others', '--exclude-standard'])) changedFiles.push(file)
 
-  const pages = new Set()
-  for (const file of changedFiles) {
-    for (const prefix of siteWidePaths) {
-      if (file.startsWith(prefix)) {
-        console.log(`--changed: ${file} is site-wide, so every page is checked.`)
-        return null
-      }
-    }
-    const folder = path.dirname(file)
-    if (folder === '.') {
-      // random-apps.ejs is the template of a listing on the homepage.
-      if (file === 'index.qmd' || file === 'random-apps.ejs') pages.add('index.html')
-      continue
-    }
-    if (path.basename(folder).startsWith('_')) continue
-    if (!fs.existsSync(path.join(repoRoot, folder, 'index.qmd'))) continue
-    pages.add(folder + '/index.html')
+  const choice = pagesForChangedFiles(changedFiles, findQmdPages(repoRoot))
+  if (choice.fullCrawl) {
+    console.log(`--changed: ${choice.fullCrawl} affects every page, so every page is checked.`)
+    return null
   }
-  return [...pages]
+  return choice.pages
 }
 
 // Spawned detached (its own process group) so that on cleanup we can kill
@@ -316,12 +298,16 @@ function qmdArgToRelPath(arg) {
 }
 
 function parseArgs(argv) {
-  const options = { jobs: defaultJobs, changed: false, qmdPaths: [] }
+  const options = { jobs: defaultJobs, changed: false, base: 'develop', qmdPaths: [] }
   let i = 0
   while (i < argv.length) {
     const arg = argv[i]
     if (arg === '--changed') {
       options.changed = true
+    } else if (arg === '--base') {
+      if (argv[i + 1] === undefined) throw new Error('--base needs a git ref')
+      options.base = argv[i + 1]
+      i++
     } else if (arg === '--jobs') {
       const n = Number(argv[i + 1])
       if (!Number.isInteger(n) || n < 1) throw new Error(`--jobs needs a positive integer, got: ${argv[i + 1]}`)
@@ -388,12 +374,12 @@ async function main() {
     for (const arg of options.qmdPaths) pages.push(qmdArgToRelPath(arg))
     scope = ''
   } else if (options.changed) {
-    pages = findChangedPages()
+    pages = findChangedPages(options.base)
     if (pages === null) {
       pages = findQmdPages(repoRoot)
       scope = ' (full site, from source index.qmd files)'
     } else {
-      scope = ' (changed since develop)'
+      scope = ` (changed since ${options.base})`
     }
   } else {
     pages = findQmdPages(repoRoot)
@@ -401,7 +387,7 @@ async function main() {
   }
   pages.sort()
   if (pages.length === 0) {
-    console.log('No pages changed since develop; nothing to check.')
+    console.log(`No pages changed since ${options.base}; nothing to check.`)
     process.exit(0)
   }
   console.log(`Checking ${pages.length} page(s)${scope}, ${options.jobs} at a time.\n`)
